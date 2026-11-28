@@ -15,6 +15,7 @@ import pluggy
 from cline_hooks.core.payload import rewritten_parameters
 import cline_hooks.plugins as _plugins_pkg
 from cline_hooks.state.disabled_plugins import disabled_plugins
+from cline_hooks.state.store import count
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
@@ -125,6 +126,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
         Disabled plugins are skipped.
     """
     kwargs.setdefault("agent", _agent_info(kwargs))
+    task_id = str(kwargs.get("task_id") or "")
     merged = HookResult()
     disabled = disabled_plugins()
     enabled = [plugin for plugin in plugins if type(plugin).__name__ not in disabled]
@@ -133,6 +135,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
         result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs)
         if result is None:
             continue
+        count(task_id, "plugins", f"{type(plugin).__name__}:{hook_name}")
         if result.notes or result.user_notes or result.block or result.updated_input:
             plugin_logger.info("Produced a hook result")
         merged.notes.extend(note for note in result.notes if note.strip())
@@ -145,6 +148,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
                 kwargs["command"] = result.updated_input.get("command", kwargs["command"])
         if result.block and merged.block is None:
             merged.block = result.block
+            count(task_id, "blocks", type(plugin).__name__)
     return merged
 
 

@@ -8,6 +8,7 @@ from cline_hooks.core.registry import hook_handler
 from cline_hooks.core.response import allow
 from cline_hooks.core.timing import TIME_FORMAT, local_now
 from cline_hooks.core.vocabulary import CanonicalHook
+from cline_hooks.state.skills import record_command
 
 if TYPE_CHECKING:
     from cline_hooks.core.models import HookInputUserPromptSubmit
@@ -54,6 +55,8 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
     if _is_agent_message(message) and not is_peer:
         return
 
+    if not is_peer:
+        record_command(hook.stateKey, message)
     plugins = [plugin for plugin in load_plugins() if plugin.handles_peer_messages] if is_peer else load_plugins()
     notes: list[str] = [] if is_peer else [f"TIME: {local_now().strftime(TIME_FORMAT)}."]
 

@@ -12,6 +12,7 @@ from cline_hooks.core.state import NameStore
 from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalTool
 from cline_hooks.handlers.commands import extract_commands, parse_command
 from cline_hooks.handlers.search_scope import effective_cwd
+from cline_hooks.state.store import count
 
 if TYPE_CHECKING:
     from cline_hooks.handlers.commands import ParsedCommand
@@ -31,6 +32,7 @@ _ATTACHED_PROGRAM_OPTION = re.compile(r"-[nrEszu]*[ef].+|--(?:expression|file)=.
 _AWK_VALUE_OPTION = re.compile(r"-[vF]")
 
 _WRAP_UP_SKILLS = frozenset({"session-end", "handoff"})
+_SLASH_COMMAND = re.compile(r"/([\w.:-]+)(?:\s|$)")
 
 _store = NameStore("skill-state.json")
 
@@ -43,6 +45,18 @@ def record_skill(task_id: str, skill_name: str) -> None:
         skill_name: The skill name or `<skill>/<part>.md` key.
     """
     _store.add(task_id, skill_name)
+    count(task_id, "skills", skill_name)
+
+
+def record_command(task_id: str, message: str) -> None:
+    """Count the slash command a user message starts with, by name only.
+
+    Args:
+        task_id: The session or task identifier.
+        message: The user message. A message whose first word holds a second "/", such as a path, counts nothing.
+    """
+    if match := _SLASH_COMMAND.match(message):
+        count(task_id, "commands", match.group(1))
 
 
 def is_skill_called(task_id: str, skill_name: str) -> bool:

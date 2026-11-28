@@ -460,14 +460,12 @@ class TestAgentUseRecording:
         hook = _make_hook("spawn_agent", parameters={"description": "research"})
         with patch("cline_hooks.plugins.tracking.record_agent_use") as mock_record:
             _run(hook)
-        mock_record.assert_called_once_with("task-1", "spawn_agent")
+        mock_record.assert_called_once_with("task-1", "spawn_agent", "")
 
     def test_spawn_agent_is_left_to_subagent_start_once_it_has_fired(self) -> None:
         record_agent_start("task-1", "agent-a")
-        hook = _make_hook("spawn_agent", parameters={"description": "research"})
-        with patch("cline_hooks.plugins.tracking.record_agent_use") as mock_record:
-            _run(hook)
-        mock_record.assert_not_called()
+        _run(_make_hook("spawn_agent", parameters={"description": "research"}))
+        assert agent_use_count("task-1") == 1
 
     def test_spawn_agent_still_counts_after_an_earlier_tool_name_entry(self) -> None:
         record_agent_use("task-1", "Agent")

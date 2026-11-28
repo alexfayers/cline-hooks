@@ -172,6 +172,7 @@ class SpawnAgentParameters(ToolParameters):
     """Parameters for a call that hands a task to a subagent."""
 
     task: str = Field(default="", validation_alias=AliasChoices("task", "prompt"))
+    subagent_type: str = ""
 
 
 @parameter_model(CanonicalTool.MCP)

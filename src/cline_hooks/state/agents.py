@@ -6,6 +6,7 @@ import logging
 
 from cline_hooks.core.state import NameStore
 from cline_hooks.core.vocabulary import AGENT_SPAWN_TOOLS
+from cline_hooks.state.store import count
 
 logger = logging.getLogger("hooks.state.agents")
 
@@ -25,17 +26,21 @@ def is_agent_tool(tool_name: str) -> bool:
     return tool_name in AGENT_SPAWN_TOOLS
 
 
-def record_agent_use(task_id: str, tool_name: str) -> None:
+def record_agent_use(task_id: str, tool_name: str, subagent_type: str = "") -> None:
     """Record that a subagent-spawning tool was called for a session.
 
-    Every invocation is recorded so the per-session count reflects fan-out volume,
-    not just whether a subagent was ever used.
+    Every invocation is counted by subagent type. Where SubagentStart has not recorded
+    a subagent, every invocation is also recorded so the per-session count reflects
+    fan-out volume, not just whether a subagent was ever used.
 
     Args:
         task_id: The session or task identifier.
         tool_name: The agent tool that was called.
+        subagent_type: The subagent type the call asked for, counted as the tool name when empty.
     """
-    _store.add(task_id, tool_name, repeat=True)
+    count(task_id, "agents", subagent_type or tool_name)
+    if not has_agent_start(task_id):
+        _store.add(task_id, tool_name, repeat=True)
 
 
 def record_agent_start(task_id: str, agent_id: str) -> None:

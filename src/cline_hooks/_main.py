@@ -25,6 +25,7 @@ import cline_hooks.handlers.stop  # ruff: ignore[unused-import]
 import cline_hooks.handlers.task_lifecycle  # ruff: ignore[unused-import]
 import cline_hooks.handlers.user_prompt  # ruff: ignore[unused-import]
 from cline_hooks.state.paths import get_data_dir
+from cline_hooks.state.store import flush_counts
 from cline_hooks.uninstall import uninstall_cline, uninstall_copilot
 
 if TYPE_CHECKING:
@@ -232,6 +233,17 @@ def _parse_hook(payload: RawPayload) -> tuple[Protocol, HookInput]:
 
 
 def _run_hook() -> NoReturn:
+    """Read hook input from stdin, dispatch it, and write the session counts it gathered."""
+    try:
+        _dispatch_hook()
+    finally:
+        try:
+            flush_counts()
+        except Exception:
+            logger.exception("Failed to write the session counts")
+
+
+def _dispatch_hook() -> NoReturn:
     """Read hook input from stdin and dispatch to the appropriate handler."""
     logger.debug("=== start ===")
     raw = sys.stdin.readline(_MAX_PAYLOAD_CHARS + 1)
