@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from cline_hooks.core.protocol import set_protocol
+from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.plugins.context_usage import (
     _BAND_SIZE,
     CONTEXT_DEGRADED_THRESHOLD,
@@ -41,6 +43,19 @@ class TestContextNote:
         assert note is not None
         assert "Context budget exhausted" in note
         assert f"{_JUST_ABOVE_SEVERE:,}" in note
+
+    def test_severe_note_suggests_checkpoint_rewind_before_compacting_on_pi(self) -> None:
+        set_protocol(PiProtocol())
+        note = context_note("task-1", _JUST_ABOVE_SEVERE)
+        assert note is not None
+        assert "`checkpoint rewind` finished detours" in note
+        assert "MUST compact or hand off only if that is not enough" in note
+
+    def test_severe_note_omits_checkpoint_rewind_without_pi(self) -> None:
+        note = context_note("task-1", _JUST_ABOVE_SEVERE)
+        assert note is not None
+        assert "checkpoint" not in note
+        assert "compact or hand off now" in note
 
     def test_reduced_note_does_not_refire_within_same_band(self) -> None:
         first = context_note("task-1", _JUST_ABOVE_REDUCED)

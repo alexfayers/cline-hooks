@@ -95,6 +95,11 @@ _CONTEXT_NUDGE_SEVERE = (
     "{status} Context budget exhausted. MUST stop new work{severe_memory} and compact or hand off now."
 )
 
+_CONTEXT_NUDGE_SEVERE_REWIND = (
+    "{status} Context budget exhausted. MUST stop new work{severe_memory} and `checkpoint rewind` finished "
+    "detours. MUST compact or hand off only if that is not enough."
+)
+
 _CONTEXT_NUDGE_REDUCED_SUBAGENT = (
     f"{{status}} Accuracy degrading past {CONTEXT_REDUCED_THRESHOLD // 1000}k. MUST report your state to "
     "your caller/lead before starting new planning or implementation.{memory}"
@@ -152,7 +157,9 @@ def context_note(
         if is_subagent:
             return _CONTEXT_NUDGE_SEVERE_SUBAGENT.format(status=status)
         severe_memory = memory_clause(task_id, ", record current state in memory,")
-        return with_team_clause(_CONTEXT_NUDGE_SEVERE.format(status=status, severe_memory=severe_memory), task_id)
+        spec = get_protocol().frontend_spec
+        severe = _CONTEXT_NUDGE_SEVERE_REWIND if spec is not None and spec.name == "pi" else _CONTEXT_NUDGE_SEVERE
+        return with_team_clause(severe.format(status=status, severe_memory=severe_memory), task_id)
     if token_count >= CONTEXT_REDUCED_THRESHOLD:
         if is_subagent:
             return _CONTEXT_NUDGE_REDUCED_SUBAGENT.format(status=status, memory=memory)
