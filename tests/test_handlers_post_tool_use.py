@@ -120,7 +120,7 @@ class TestHandlePostToolUse:
         assert "persist" in context.lower()
 
     def test_build_failed_triggers_alert(self) -> None:
-        hook = _make_hook("execute_command", result="BUILD FAILED: something went wrong")
+        hook = _make_hook("execute_command", result="BUILD FAILED: went wrong", parameters={"command": "just"})
         result = _run(hook)
         assert result is not None
         context = cast("str", result.get("contextModification", ""))
@@ -853,7 +853,7 @@ class _NotingPlugin(HooksPlugin):
 
 class TestPluginNoteDoesNotTruncateLaterChecks:
     def test_plugin_note_does_not_suppress_build_failed_alert(self) -> None:
-        hook = _make_hook("execute_command", result="BUILD FAILED: boom")
+        hook = _make_hook("execute_command", result="BUILD FAILED: boom", parameters={"command": "just"})
         with patch(
             "cline_hooks.handlers.post_tool_use.load_plugins",
             return_value=[_NotingPlugin(), BuildToolsPlugin()],

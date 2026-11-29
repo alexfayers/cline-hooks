@@ -41,6 +41,8 @@ def test_nested_build_failure_keeps_the_alert() -> None:
     result = BuildToolsPlugin().on_hook(
         CanonicalHook.POST_TOOL_USE,
         logger=logging.getLogger("test"),
+        tool_name="execute_command",
+        parameters={"command": "just"},
         tool_result="BUILD FAILED",
         parent_tool_call_id="outer",
     )
