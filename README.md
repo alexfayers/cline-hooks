@@ -71,9 +71,9 @@
 | src/cline\_hooks/plugins/background\_watch.py           |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/build\_redirect.py             |       54 |        3 |       10 |        0 |     95% |     94-96 |
-| src/cline\_hooks/plugins/build\_tools.py                |       24 |        1 |        4 |        0 |     96% |        24 |
+| src/cline\_hooks/plugins/build\_tools.py                |       51 |        1 |       16 |        0 |     99% |        30 |
 | src/cline\_hooks/plugins/checkout\_lock.py              |      134 |        5 |       42 |        4 |     95% |69-70, 125, 126-\>121, 128, 157 |
-| src/cline\_hooks/plugins/command\_rules.py              |      224 |        7 |       90 |        5 |     96% |31-\>25, 159, 230, 293, 328-329, 352, 427 |
+| src/cline\_hooks/plugins/command\_rules.py              |      221 |        7 |       90 |        5 |     96% |31-\>25, 151, 222, 285, 320-321, 344, 419 |
 | src/cline\_hooks/plugins/context\_usage.py              |      103 |        1 |       40 |        1 |     99% |       218 |
 | src/cline\_hooks/plugins/delegation.py                  |       93 |        1 |       42 |        1 |     99% |       204 |
 | src/cline\_hooks/plugins/ecosystem.py                   |       52 |        1 |       14 |        1 |     97% |44, 137-\>139 |
@@ -81,7 +81,7 @@
 | src/cline\_hooks/plugins/fixup\_guard.py                |       58 |        0 |       14 |        0 |    100% |           |
 | src/cline\_hooks/plugins/fork\_guard.py                 |       41 |        2 |       14 |        2 |     93% |    42, 67 |
 | src/cline\_hooks/plugins/handback\_rescue.py            |       22 |        0 |        8 |        0 |    100% |           |
-| src/cline\_hooks/plugins/handoff\_ack.py                |      143 |        0 |       56 |        1 |     99% | 275-\>277 |
+| src/cline\_hooks/plugins/handoff\_ack.py                |      143 |        1 |       56 |        2 |     98% |68, 275-\>277 |
 | src/cline\_hooks/plugins/managed\_files.py              |       52 |        4 |       14 |        0 |     94% |20, 32, 47-48 |
 | src/cline\_hooks/plugins/nudges.py                      |      174 |       12 |       70 |        5 |     91% |218-224, 241, 249, 332-\>334, 357, 362-\>368, 388, 409 |
 | src/cline\_hooks/plugins/persistence.py                 |       26 |        1 |       10 |        1 |     94% |        50 |
@@ -103,7 +103,7 @@
 | src/cline\_hooks/state/path\_migration.py               |       77 |       17 |       28 |        6 |     72% |53-63, 64-\>66, 67, 107, 109, 113-114, 150 |
 | src/cline\_hooks/state/paths.py                         |       27 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/retrospective.py                 |       29 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/state/skills.py                        |       94 |        0 |       28 |        0 |    100% |           |
+| src/cline\_hooks/state/skills.py                        |       94 |        1 |       28 |        1 |     98% |       150 |
 | src/cline\_hooks/state/store.py                         |       57 |        0 |       18 |        0 |    100% |           |
 | src/cline\_hooks/state/tool\_paths.py                   |       14 |        3 |        4 |        2 |     72% | 23-24, 34 |
 | src/cline\_hooks/state/tool\_usage.py                   |       19 |        0 |        0 |        0 |    100% |           |
@@ -159,7 +159,7 @@
 | tests/test\_plugins\_background\_watch.py               |       54 |        0 |        6 |        1 |     98% |   50-\>54 |
 | tests/test\_plugins\_bash\_timeout.py                   |       22 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_build\_redirect.py                 |       95 |        0 |        0 |        0 |    100% |           |
-| tests/test\_plugins\_build\_tools.py                    |       17 |        0 |        0 |        0 |    100% |           |
+| tests/test\_plugins\_build\_tools.py                    |       35 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_checkout\_lock.py                  |       99 |        0 |        6 |        0 |    100% |           |
 | tests/test\_plugins\_command\_rules.py                  |       63 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_delegation.py                      |       85 |        0 |        0 |        0 |    100% |           |
@@ -190,7 +190,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15309** |  **216** | **1920** |  **122** | **98%** |           |
+| **TOTAL**                                               | **15351** |  **218** | **1932** |  **124** | **98%** |           |
 
 
 ## Setup coverage badge
