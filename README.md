@@ -30,6 +30,6 @@ cline-hook install kiro ~/.kiro/agents/my-agent.json
 
 ## Docs
 
-- [Configuration](docs/configuration.md): env vars and commands
-- [Frontends](docs/frontends.md): install targets and the hooks each assistant fires
-- [Plugins](docs/plugins.md): bundled plugins and how to write your own
+- [Configuration](docs/configuration.md): env vars and command notes
+- [Frontends](docs/frontends.md): install notes and the hooks each assistant fires
+- [Plugins](docs/plugins.md): what the bundled plugins do and how to write your own

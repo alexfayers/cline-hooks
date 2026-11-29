@@ -2,20 +2,11 @@
 
 ## Install targets
 
-`cline-hook install <assistant>` writes to:
-
-| Assistant | Writes to |
-|-----------|-----------|
-| Antigravity | `~/.gemini/config/hooks.json` |
-| Claude Code | `~/.claude/settings.json` |
-| Codex | `~/.codex/hooks.json` |
-| Kiro | The agent config you give, which must already exist |
-| OpenCode | `plugins/cline-hooks.ts` in `$OPENCODE_CONFIG_DIR`, `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode` |
-| Pi | `~/.pi/agent/extensions/cline-hooks.ts` (or under `$PI_CODING_AGENT_DIR`) |
+`cline-hook install --help` lists each assistant and the file it writes to. Kiro takes an agent config path, which must already exist.
 
 A rerun repoints only entries whose binary is missing. `--force` repoints all of them. The Pi extension and the OpenCode plugin are always repointed.
 
-Pi and OpenCode (2.x) have no command hooks. A bridge extension or plugin relays their events to `cline-hook`.
+Pi and OpenCode (2.x) have no command hooks. A bridge extension or plugin in `src/cline_hooks/frontends/<assistant>/` relays their events to `cline-hook`.
 
 - Pi sends `session_compact` as a `TaskStart` with source `compact`. Reminders from tool calls nested in a script arrive on the script's own result.
 - OpenCode runs `cline-hook` in the session's directory. It sends `session.start` with a session's first prompt, as `resume` for a session that ran before. It adds prompt context as a synthetic message, renames MCP tools to `mcp__<server>__<tool>`, and checks a `patch` call once per file.

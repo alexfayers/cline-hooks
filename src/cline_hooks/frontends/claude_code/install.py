@@ -11,7 +11,7 @@ from cline_hooks.core.install import JsonHookInstaller
 class ClaudeCodeInstaller(JsonHookInstaller):
     """Installs cline-hooks into Claude Code's user settings."""
 
-    help: ClassVar[str] = "Install Claude Code hooks into settings"
+    help: ClassVar[str] = "Install Claude Code hooks into ~/.claude/settings.json"
 
     def config_path(self, target: str | None) -> Path:
         """Return Claude Code's user settings file.
