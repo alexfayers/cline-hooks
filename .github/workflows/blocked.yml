@@ -1,0 +1,15 @@
+name: Blocked
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: blocked-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  unblocked:
+    uses: alexfayers/llm-prompts-ci/.github/workflows/blocked.yml@main
