@@ -2,27 +2,24 @@
 
 Plugins add command rules, build tool detection, research tools, tooling notes, and notes or blocks on any hook. Each extension point belongs to one owning plugin, and other plugins contribute to it.
 
-`cline-hook plugins` lists the loaded plugins and their extension points.
-
-## Bundled plugins
+`cline-hook plugins` lists the loaded plugins, bundled and installed, and their extension points. The bundled plugins are in `src/cline_hooks/plugins/` and cover:
 
 - Build tool detection and build failure alerts
 - Shell command rules, such as `rm -f`, commit messages, inline JSON parsing and the push block
 - Fixup guard: blocks a new commit that overlaps an unpushed one
-- Skill guard: when a command or edit needs a skill, adds that skill's text, or a part file such as `git-usage/tidy.md`, once per session
-- File structure note: a new file that takes a folder from 7 to 8 files gets a note to use a subfolder, except at the repo root
+- Skill guard: when a command or edit needs a skill, adds that skill's text, or a part file, once per session
+- File structure note: a new file that takes a folder to `MAX_FILES_PER_FOLDER` (`plugins/file_structure.py`) gets a note to use a subfolder, except at the repo root
 - Guards for files managed by llm-prompts
 - Research lookups, and the research trace at `Stop`
-- Tooling notes and startup blocks
-- Context usage notes
+- Tooling notes, startup blocks and context usage notes
 - Nudges for commit size, retrospectives, memory, delegation and plan handoff
 - Handoff acknowledgement between sessions
 - Checkout lock: one editing session per file and per git working tree
-- Bash timeout: a Pi bash call with no timeout gets 900 seconds
+- Bash timeout: a Pi bash call with no timeout gets `DEFAULT_BASH_TIMEOUT_SECONDS` (`plugins/bash_timeout.py`)
 - Writer redirect: a Pi writer's edit in the primary checkout goes to its worktree
 - Build redirect: a build piped into `grep`, `head` or `tail` writes to a log that the filter reads, where the frontend allows a rewrite. Other filtered builds are blocked
 - Background watch: a Pi fork's foreground `llm-prompts watch` runs in the background, with its output in a temp file
-- Fork guard: a lead's test run or debugger gets a note to use a fork, and a read of a file over 1000 lines is blocked and sent to a fork
+- Fork guard: a lead's test run or debugger gets a note to use a fork, and a read of a file over `_LARGE_FILE_THRESHOLD` lines (`plugins/tool_guards.py`) is blocked and sent to a fork
 - Tracking of skill loads, memory writes, agent spawns and MCP tool use
 
 ## Creating a plugin
@@ -148,7 +145,7 @@ Parse a shell command with `parse_command` from `cline_hooks.handlers.commands`,
 
 ## Session counts
 
-`cline_hooks.state.store.session_counts(state_key)` returns the counts for one session and its subagents. cline-hooks sends them nowhere. A hook event writes its counts in one update of `session-counts.json`, and writes nothing when it counted nothing. A session not counted for 30 days is dropped.
+`cline_hooks.state.store.session_counts(state_key)` returns the counts for one session and its subagents. cline-hooks sends them nowhere. A hook event writes its counts in one update of `session-counts.json`, and writes nothing when it counted nothing. A session not counted within `_COUNTS_TTL_SECONDS` in `src/cline_hooks/state/store.py` is dropped.
 
 | Map | Key | Counts |
 |-----|-----|--------|

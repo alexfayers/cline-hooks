@@ -29,7 +29,7 @@ class PiInstaller(Installer):
     writes one that pipes each registered event to the cline-hook binary.
     """
 
-    help: ClassVar[str] = "Install Pi hooks as an extension in ~/.pi/agent/extensions/"
+    help: ClassVar[str] = "Install Pi hooks into extensions/cline-hooks.ts in $PI_CODING_AGENT_DIR or ~/.pi/agent"
 
     def extension_path(self) -> Path:
         """Return where the bridge extension is written.

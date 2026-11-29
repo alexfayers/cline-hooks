@@ -14,7 +14,7 @@ class CodexInstaller(JsonHookInstaller):
     Codex reuses Claude Code's config shape, so the default entry format applies.
     """
 
-    help: ClassVar[str] = "Install Codex hooks into hooks.json"
+    help: ClassVar[str] = "Install Codex hooks into ~/.codex/hooks.json"
 
     def config_path(self, target: str | None) -> Path:
         """Return Codex's hooks file.

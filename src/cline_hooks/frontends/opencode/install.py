@@ -33,7 +33,10 @@ class OpencodeInstaller(Installer):
     that pipes each plugin hook to the cline-hook binary.
     """
 
-    help: ClassVar[str] = "Install opencode hooks as a plugin in opencode's plugins/ directory"
+    help: ClassVar[str] = (
+        "Install opencode hooks into plugins/cline-hooks.ts in $OPENCODE_CONFIG_DIR, "
+        "$XDG_CONFIG_HOME/opencode or ~/.config/opencode"
+    )
 
     def plugin_path(self) -> Path:
         """Return where the bridge plugin is written.
