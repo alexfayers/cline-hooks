@@ -6,7 +6,7 @@
 |-------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | conftest.py                                             |       11 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/\_\_init\_\_.py                        |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/\_main.py                              |      259 |       26 |       64 |        9 |     88% |179, 246-248, 265, 317-318, 379, 394-400, 403-406, 414-420, 424-428 |
+| src/cline\_hooks/\_main.py                              |      267 |       26 |       64 |        9 |     88% |180, 258-260, 277, 329-330, 391, 406-412, 415-418, 426-432, 436-440 |
 | src/cline\_hooks/config.py                              |       11 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/frontend.py                       |       51 |        3 |       10 |        1 |     90% |   147-149 |
@@ -15,9 +15,9 @@
 | src/cline\_hooks/core/install.py                        |      158 |        4 |       56 |        3 |     97% |239, 299-300, 309 |
 | src/cline\_hooks/core/models.py                         |      132 |        5 |        8 |        1 |     96% |88-90, 190-191 |
 | src/cline\_hooks/core/outcome.py                        |       37 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/core/parameters.py                     |       89 |        0 |        6 |        0 |    100% |           |
+| src/cline\_hooks/core/parameters.py                     |       90 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/core/payload.py                        |      138 |        2 |       38 |        2 |     98% |  169, 329 |
-| src/cline\_hooks/core/plugin.py                         |      224 |        6 |       62 |        3 |     97% |136-\>138, 199, 201, 395-398 |
+| src/cline\_hooks/core/plugin.py                         |      228 |        6 |       62 |        3 |     97% |139-\>141, 203, 205, 399-402 |
 | src/cline\_hooks/core/protocol.py                       |       87 |        2 |        8 |        1 |     97% |   231-232 |
 | src/cline\_hooks/core/registry.py                       |       15 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/core/response.py                       |       34 |        0 |       12 |        0 |    100% |           |
@@ -54,7 +54,7 @@
 | src/cline\_hooks/frontends/pi/protocol.py               |       40 |        1 |        4 |        1 |     95% |       115 |
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      230 |        6 |      108 |        9 |     96% |264, 279, 333, 377, 381, 427, 436-\>432, 438-\>432, 439-\>438 |
+| src/cline\_hooks/handlers/commands.py                   |      230 |        6 |      108 |       10 |     95% |264, 279, 333, 377, 381, 427, 434-\>432, 436-\>432, 438-\>432, 439-\>438 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       54 |        3 |       12 |        1 |     94% | 33-34, 89 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -65,7 +65,7 @@
 | src/cline\_hooks/handlers/search\_scope.py              |      276 |        6 |      104 |        2 |     98% |409, 425-426, 501-502, 582 |
 | src/cline\_hooks/handlers/stop.py                       |       41 |        0 |       12 |        0 |    100% |           |
 | src/cline\_hooks/handlers/task\_lifecycle.py            |       78 |        1 |       12 |        1 |     98% |       161 |
-| src/cline\_hooks/handlers/user\_prompt.py               |       28 |        0 |        6 |        0 |    100% |           |
+| src/cline\_hooks/handlers/user\_prompt.py               |       31 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/plugins/\_\_init\_\_.py                |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/agent\_worktree.py             |       35 |        2 |        8 |        0 |     95% |     23-24 |
 | src/cline\_hooks/plugins/background\_watch.py           |       23 |        0 |        4 |        0 |    100% |           |
@@ -93,9 +93,9 @@
 | src/cline\_hooks/plugins/startup\_blocks.py             |       81 |        1 |       20 |        0 |     99% |       145 |
 | src/cline\_hooks/plugins/tool\_guards.py                |       91 |        3 |       36 |        1 |     97% |123-124, 160 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       70 |        1 |       16 |        0 |     99% |        42 |
-| src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |32-\>exit, 65 |
+| src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |38-\>exit, 71 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/state/agents.py                        |       21 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/state/agents.py                        |       24 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/disabled\_plugins.py             |       26 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/finished.py                      |       24 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/jsonfile.py                      |       33 |        0 |        6 |        0 |    100% |           |
@@ -103,14 +103,14 @@
 | src/cline\_hooks/state/path\_migration.py               |       77 |       17 |       28 |        6 |     72% |53-63, 64-\>66, 67, 107, 109, 113-114, 150 |
 | src/cline\_hooks/state/paths.py                         |       27 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/retrospective.py                 |       29 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/state/skills.py                        |       88 |        0 |       26 |        0 |    100% |           |
-| src/cline\_hooks/state/store.py                         |       26 |        0 |        2 |        0 |    100% |           |
+| src/cline\_hooks/state/skills.py                        |       94 |        0 |       28 |        0 |    100% |           |
+| src/cline\_hooks/state/store.py                         |       57 |        0 |       18 |        0 |    100% |           |
 | src/cline\_hooks/state/tool\_paths.py                   |       14 |        3 |        4 |        2 |     72% | 23-24, 34 |
 | src/cline\_hooks/state/tool\_usage.py                   |       19 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       24 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
 | tests/\_\_init\_\_.py                                   |        0 |        0 |        0 |        0 |    100% |           |
-| tests/conftest.py                                       |      175 |        2 |       14 |        0 |     99% |   58, 187 |
+| tests/conftest.py                                       |      177 |        2 |       14 |        0 |     99% |   58, 187 |
 | tests/test\_agents\_tracker.py                          |       71 |        0 |        4 |        0 |    100% |           |
 | tests/test\_bookkeeping\_tools.py                       |       11 |        0 |        0 |        0 |    100% |           |
 | tests/test\_config.py                                   |       26 |        0 |        0 |        0 |    100% |           |
@@ -131,7 +131,7 @@
 | tests/test\_handlers\_commands.py                       |       84 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_context\_nudge.py                 |      126 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_git\_context.py                   |       67 |        0 |        2 |        0 |    100% |           |
-| tests/test\_handlers\_post\_tool\_use.py                |      623 |        7 |       22 |        5 |     98% |521, 529, 741-742, 805-806, 962 |
+| tests/test\_handlers\_post\_tool\_use.py                |      621 |        7 |       22 |        5 |     98% |519, 527, 739-740, 803-804, 960 |
 | tests/test\_handlers\_pre\_compact.py                   |       19 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_pre\_tool\_use.py                 |      582 |        0 |       18 |        0 |    100% |           |
 | tests/test\_handlers\_push\_guard.py                    |       28 |        0 |        0 |        0 |    100% |           |
@@ -145,7 +145,7 @@
 | tests/test\_install\_opencode.py                        |       20 |        0 |        0 |        0 |    100% |           |
 | tests/test\_install\_pi.py                              |       39 |        0 |        2 |        0 |    100% |           |
 | tests/test\_kiro\_integration.py                        |       49 |        0 |        0 |        0 |    100% |           |
-| tests/test\_main.py                                     |      302 |        4 |       10 |        1 |     98% |185, 263, 398, 404 |
+| tests/test\_main.py                                     |      354 |        4 |       12 |        1 |     99% |188, 266, 401, 407 |
 | tests/test\_memory\_tracker.py                          |       85 |        0 |        4 |        0 |    100% |           |
 | tests/test\_models.py                                   |      108 |        0 |        4 |        0 |    100% |           |
 | tests/test\_models\_kiro.py                             |      213 |        0 |        2 |        0 |    100% |           |
@@ -190,7 +190,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15201** |  **216** | **1896** |  **122** | **98%** |           |
+| **TOTAL**                                               | **15309** |  **216** | **1920** |  **123** | **98%** |           |
 
 
 ## Setup coverage badge
