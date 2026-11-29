@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1](https://github.com/alexfayers/cline-hooks/compare/v0.7.0...v0.7.1) (2026-11-29)
+
+
+### Miscellaneous Chores
+
+* **deps:** update all non-major dependencies ([#279](https://github.com/alexfayers/cline-hooks/issues/279)) ([f130dd0](https://github.com/alexfayers/cline-hooks/commit/f130dd0371fe9fa56d91612623202e2188861c29))
+* **deps:** update all non-major dependencies ([#282](https://github.com/alexfayers/cline-hooks/issues/282)) ([34070d9](https://github.com/alexfayers/cline-hooks/commit/34070d9ee1d5f9f7c095b0f4f1e63d794f430c7c))
+* **deps:** update all non-major dependencies ([#285](https://github.com/alexfayers/cline-hooks/issues/285)) ([c869ead](https://github.com/alexfayers/cline-hooks/commit/c869eadd341a7b6fe55724ef902543e146e2b4d9))
+
 ## [0.7.0](https://github.com/alexfayers/cline-hooks/compare/v0.6.0...v0.7.0) (2026-11-28)
 
 
