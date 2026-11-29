@@ -58,7 +58,7 @@
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       54 |        3 |       12 |        1 |     94% | 33-34, 89 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
-| src/cline\_hooks/handlers/post\_tool\_use.py            |       47 |        2 |       14 |        2 |     93% |   55, 124 |
+| src/cline\_hooks/handlers/post\_tool\_use.py            |       47 |        2 |       14 |        2 |     93% |   55, 125 |
 | src/cline\_hooks/handlers/pre\_compact.py               |       14 |        1 |        2 |        1 |     88% |        22 |
 | src/cline\_hooks/handlers/pre\_tool\_use.py             |       76 |        4 |       22 |        3 |     93% |192, 207, 212-213 |
 | src/cline\_hooks/handlers/push\_guard.py                |       22 |        0 |       10 |        0 |    100% |           |
@@ -131,7 +131,7 @@
 | tests/test\_handlers\_commands.py                       |       84 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_context\_nudge.py                 |      126 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_git\_context.py                   |       67 |        0 |        2 |        0 |    100% |           |
-| tests/test\_handlers\_post\_tool\_use.py                |      621 |        7 |       22 |        5 |     98% |519, 527, 739-740, 803-804, 960 |
+| tests/test\_handlers\_post\_tool\_use.py                |      627 |        7 |       22 |        5 |     98% |526, 534, 746-747, 810-811, 967 |
 | tests/test\_handlers\_pre\_compact.py                   |       19 |        0 |        0 |        0 |    100% |           |
 | tests/test\_handlers\_pre\_tool\_use.py                 |      582 |        0 |       18 |        0 |    100% |           |
 | tests/test\_handlers\_push\_guard.py                    |       28 |        0 |        0 |        0 |    100% |           |
@@ -159,7 +159,7 @@
 | tests/test\_plugins\_background\_watch.py               |       54 |        0 |        6 |        1 |     98% |   50-\>54 |
 | tests/test\_plugins\_bash\_timeout.py                   |       22 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_build\_redirect.py                 |       95 |        0 |        0 |        0 |    100% |           |
-| tests/test\_plugins\_build\_tools.py                    |       35 |        0 |        0 |        0 |    100% |           |
+| tests/test\_plugins\_build\_tools.py                    |       38 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_checkout\_lock.py                  |       99 |        0 |        6 |        0 |    100% |           |
 | tests/test\_plugins\_command\_rules.py                  |       63 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugins\_delegation.py                      |       85 |        0 |        0 |        0 |    100% |           |
@@ -190,7 +190,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15351** |  **218** | **1932** |  **124** | **98%** |           |
+| **TOTAL**                                               | **15360** |  **218** | **1932** |  **124** | **98%** |           |
 
 
 ## Setup coverage badge
