@@ -1,6 +1,7 @@
-"""The persistent hook server behind `cline-hook serve`, which runs each hook request in a forked child.
+"""The persistent hook server behind `cline-hook serve`, which runs each hook request in a forked child, and its client.
 
-The module imports only the standard library, so `serve` can bind its socket before it imports the hook code.
+The module imports only the standard library, so `serve` can bind its socket, and a client can send an event, before
+either imports the hook code.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import signal
 import socket
 import stat
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -30,6 +32,7 @@ V = 1
 MIN_V = 1
 ACK = b"A"
 RETRY = b"R"
+GO = b"G"
 
 _DIR_MODE = 0o700
 _SOCKET_UMASK = 0o177
@@ -42,6 +45,13 @@ _CHILD_DEADLINE_SECONDS = 60
 _IDLE_EXIT_SECONDS = 30 * 60
 _STALE_EXIT_CODE = 3
 _BACKLOG = 64
+# Below pi's 35s HOOK_TIMEOUT_MS and Claude Code's 60s default hook timeout.
+_EVENT_DEADLINE_SECONDS = 30
+_ACK_SECONDS = 5
+_CONNECT_SECONDS = 1
+_CONNECT_POLL_SECONDS = 0.02
+_UNAVAILABLE_SECONDS = 10 * 60
+_SPAWN_ENV_KEYS = ("PATH", "HOME", "XDG_RUNTIME_DIR", "PYTHONPATH", "VIRTUAL_ENV")
 
 
 def socket_dir() -> Path | None:
@@ -201,7 +211,7 @@ def _run_request(request: dict[str, Any]) -> int:
 
 
 def _answer(conn: socket.socket, server: _Server) -> int:
-    """Read one request from `conn`, run it and send the reply.
+    """Read one request from `conn`, run it once the client answers the ack with `GO`, and send the reply.
 
     Returns:
         The child's exit status, which is `_STALE_EXIT_CODE` where the request needs newer code.
@@ -216,6 +226,8 @@ def _answer(conn: socket.socket, server: _Server) -> int:
         conn.sendall(RETRY)
         return _STALE_EXIT_CODE
     conn.sendall(ACK)
+    if conn.recv(1) != GO:
+        return 0
     try:
         os.chdir(request["cwd"])
     except OSError:
@@ -481,3 +493,155 @@ def serve() -> int:
     finally:
         server.shutdown()
     return 0
+
+
+class _NotStartedError(Exception):
+    """The server did not start the request, so it must run in the client process."""
+
+
+class _RetryError(_NotStartedError):
+    """The server answered `retry`, so nothing ran."""
+
+
+def _connect(socket_path: Path) -> socket.socket:
+    conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        conn.connect(str(socket_path))
+    except OSError:
+        conn.close()
+        raise
+    return conn
+
+
+def _spawn() -> subprocess.Popen[bytes]:
+    """Start `cline-hook serve` fully detached, with only the env it needs.
+
+    Returns:
+        The server process.
+    """
+    env = {key: value for key, value in os.environ.items() if key in _SPAWN_ENV_KEYS or key.startswith("CLINE_HOOKS_")}
+    return subprocess.Popen(
+        [sys.executable, "-m", "cline_hooks", "serve"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=env,
+        start_new_session=True,
+        close_fds=True,
+    )
+
+
+def _unavailable_path(directory: Path) -> Path:
+    return directory / "server-unavailable"
+
+
+def _mark_unavailable(directory: Path) -> None:
+    with contextlib.suppress(OSError):
+        _unavailable_path(directory).touch()
+
+
+def _recently_unavailable(directory: Path) -> bool:
+    try:
+        return time.time() - _unavailable_path(directory).stat().st_mtime < _UNAVAILABLE_SECONDS
+    except OSError:
+        return False
+
+
+def _start(directory: Path) -> socket.socket:
+    """Connect to the server, spawning it where none listens.
+
+    Returns:
+        The connection.
+
+    Raises:
+        _NotStartedError: The server is not up after the spawn. A failed spawn also marks the server unavailable.
+    """
+    socket_path = directory / "hook.sock"
+    with contextlib.suppress(OSError):
+        return _connect(socket_path)
+    try:
+        process = _spawn()
+    except OSError as error:
+        _mark_unavailable(directory)
+        raise _NotStartedError from error
+    deadline = time.monotonic() + _CONNECT_SECONDS
+    while time.monotonic() < deadline:
+        with contextlib.suppress(OSError):
+            return _connect(socket_path)
+        if process.poll() not in {None, 0}:
+            _mark_unavailable(directory)
+            raise _NotStartedError
+        time.sleep(_CONNECT_POLL_SECONDS)
+    raise _NotStartedError
+
+
+def _read_reply(conn: socket.socket) -> tuple[int, str, str]:
+    """Read the reply that follows the ack.
+
+    Returns:
+        The exit status, stdout and stderr. A server that dies, times out or sends a malformed reply allows.
+    """
+    allow = (0, "", "")
+    try:
+        header = _read_exact(conn, _LENGTH.size)
+        body = _read_exact(conn, _LENGTH.unpack(header)[0]) if header else None
+        reply = json.loads(body) if body else None
+        if not isinstance(reply, dict):
+            return allow
+        return int(reply.get("code", 0)), str(reply.get("stdout", "")), str(reply.get("stderr", ""))
+    except (OSError, ValueError, TypeError):
+        return allow
+
+
+def _send(directory: Path, stdin: str) -> tuple[int, str, str]:
+    """Send one event to the server and wait for its answer.
+
+    Returns:
+        The exit status, stdout and stderr.
+
+    Raises:
+        _NotStartedError: The server did not ack the request. An ack timeout also marks the server unavailable.
+        _RetryError: The server answered `retry`.
+    """
+    try:
+        body = json.dumps({"v": V, "cwd": str(Path.cwd()), "env": dict(os.environ), "stdin": stdin}).encode()
+    except OSError as error:
+        raise _NotStartedError from error
+    with _start(directory) as conn:
+        try:
+            conn.settimeout(_ACK_SECONDS)
+            conn.sendall(_LENGTH.pack(len(body)) + body)
+            first = conn.recv(1)
+            if first == ACK:
+                conn.sendall(GO)
+        except TimeoutError as error:
+            _mark_unavailable(directory)
+            raise _NotStartedError from error
+        except OSError as error:
+            raise _NotStartedError from error
+        if first == RETRY:
+            raise _RetryError
+        if first != ACK:
+            raise _NotStartedError
+        conn.settimeout(_EVENT_DEADLINE_SECONDS)
+        return _read_reply(conn)
+
+
+def send_event(stdin: str) -> tuple[int, str, str] | None:
+    """Run one hook event through the server, connecting once more after `retry`.
+
+    Returns:
+        The exit status, stdout and stderr, or None where the event must run in the client process.
+    """
+    directory = socket_dir()
+    if directory is None or _recently_unavailable(directory):
+        return None
+    for attempt in range(2):
+        try:
+            return _send(directory, stdin)
+        except _RetryError:
+            if attempt:
+                return None
+        except _NotStartedError:
+            return None
+    return None
