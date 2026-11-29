@@ -16,7 +16,7 @@ excludeAgent: "cloud-agent"
 - A rule always applies. A skill is one process for one task. Flag content placed in the wrong one.
 - Flag a new mandatory skill or skill part without a trigger line in `002-skill-usage`.
 - Flag a directive that overlaps an existing rule or skill. Sharpen the most specific match in place instead.
-- Flag a change that conflicts with another rule or skill, `CONTRIBUTING.md` or `.github/instructions/*`. Name the other file.
+- Flag a change that conflicts with another rule or skill, the root `AGENTS.md` or `CONTRIBUTING.md`, or `.github/instructions/*`. Name the other file.
 - Flag a new file where one sentence in an existing file would do.
 
 ## Skills

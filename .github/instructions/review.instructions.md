@@ -15,7 +15,7 @@ excludeAgent: "cloud-agent"
 
 ## Contribution guidelines
 
-- Read `CONTRIBUTING.md` at the repository root. Flag a change that breaks a rule there.
+- Read `AGENTS.md` at the repository root, or `CONTRIBUTING.md` where it has no `AGENTS.md`. Flag a change that breaks a rule there.
 - In llm-prompts, the rules below summarise the shared rules in `src/llm_prompts/prompts/shared/rules/`. Where they differ, the shared rule wins. MUST NOT flag the drift in any PR.
 - Review instructions are synced from llm-prompts-ci. Do not require a same-PR edit of the synced copy. Skip the sync PRs.
 
