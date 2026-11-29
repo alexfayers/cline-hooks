@@ -95,8 +95,8 @@ def _read_exact(conn: socket.socket, size: int) -> bytes:
     return data
 
 
-def send(socket_path: Path, frame: bytes, *, go: bool = True) -> tuple[bytes, dict[str, Any] | None]:
-    """Send one raw frame, answer an ack with `GO` where `go`, and return the first reply byte and any reply.
+def send(socket_path: Path, frame: bytes) -> tuple[bytes, dict[str, Any] | None]:
+    """Send one raw frame, answer an ack with `GO`, and return the first reply byte and any reply.
 
     Returns:
         The first reply byte, and the decoded reply or None.
@@ -106,7 +106,7 @@ def send(socket_path: Path, frame: bytes, *, go: bool = True) -> tuple[bytes, di
         conn.connect(str(socket_path))
         conn.sendall(frame)
         first = conn.recv(1)
-        if first != _ACK or not go:
+        if first != _ACK:
             return first, None
         conn.sendall(_GO)
         header = _read_exact(conn, 4)
@@ -156,37 +156,32 @@ def _allow_stdin() -> str:
     return (FIXTURES_DIR / "PreToolUse" / "claude-code.json").read_text(encoding="utf-8")
 
 
-def _is_alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    return True
-
-
-def test_a_client_that_closes_without_go_after_the_ack_runs_nothing(server: Server, tmp_path: Path) -> None:
-    ran, child_pid = tmp_path / "ran", tmp_path / "child_pid"
+def test_a_client_that_half_closes_without_go_after_the_ack_runs_nothing(server: Server, tmp_path: Path) -> None:
+    ran, answered = tmp_path / "ran", tmp_path / "answered"
     server.start(
         prelude=f"""
-        import os
         from pathlib import Path
         from cline_hooks import server
         answer = server._answer
         server._run_request = lambda _request: Path({str(ran)!r}).touch() or 0
         def _answer(conn, running):
-            Path({str(child_pid)!r}).write_text(str(os.getpid()))
-            return answer(conn, running)
+            status = answer(conn, running)
+            Path({str(answered)!r}).touch()
+            return status
         server._answer = _answer
         """
     )
     body = json.dumps({"v": 1, "cwd": str(tmp_path), "env": server.env, "stdin": _allow_stdin()}).encode()
 
-    first, _reply = send(server.socket_path, _frame(body), go=False)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.settimeout(_START_SECONDS * 3)
+        conn.connect(str(server.socket_path))
+        conn.sendall(_frame(body))
+        assert conn.recv(1) == _ACK
+        conn.shutdown(socket.SHUT_WR)
+        assert conn.recv(1) == b""
 
-    assert first == _ACK
-    wait_for(lambda: child_pid.exists() and child_pid.read_text())
-    pid = int(child_pid.read_text())
-    wait_for(lambda: not _is_alive(pid))
+    wait_for(answered.exists)
     assert not ran.exists()
 
 
