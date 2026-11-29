@@ -24,6 +24,7 @@ _FIXTURES = sorted(path for frontend in ("claude-code", "pi") for path in FIXTUR
 _START_SECONDS = 10
 _ACK = b"A"
 _RETRY = b"R"
+_GO = b"G"
 _SERVE = "import runpy, sys\nsys.argv = ['cline-hook', 'serve']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
 
 
@@ -94,8 +95,8 @@ def _read_exact(conn: socket.socket, size: int) -> bytes:
     return data
 
 
-def send(socket_path: Path, frame: bytes) -> tuple[bytes, dict[str, Any] | None]:
-    """Send one raw frame and return the first reply byte and any reply that follows the ack.
+def send(socket_path: Path, frame: bytes, *, go: bool = True) -> tuple[bytes, dict[str, Any] | None]:
+    """Send one raw frame, answer an ack with `GO` where `go`, and return the first reply byte and any reply.
 
     Returns:
         The first reply byte, and the decoded reply or None.
@@ -105,7 +106,10 @@ def send(socket_path: Path, frame: bytes) -> tuple[bytes, dict[str, Any] | None]
         conn.connect(str(socket_path))
         conn.sendall(frame)
         first = conn.recv(1)
-        header = _read_exact(conn, 4) if first == _ACK else b""
+        if first != _ACK or not go:
+            return first, None
+        conn.sendall(_GO)
+        header = _read_exact(conn, 4)
         if len(header) < 4:
             return first, None
         (size,) = struct.unpack(">I", header)
@@ -150,6 +154,30 @@ def test_a_request_answers_as_the_in_process_hook_does(server: Server, tmp_path:
 
 def _allow_stdin() -> str:
     return (FIXTURES_DIR / "PreToolUse" / "claude-code.json").read_text(encoding="utf-8")
+
+
+def test_a_client_that_closes_without_go_after_the_ack_runs_nothing(server: Server, tmp_path: Path) -> None:
+    ran, answered = tmp_path / "ran", tmp_path / "answered"
+    server.start(
+        prelude=f"""
+        from pathlib import Path
+        from cline_hooks import server
+        answer = server._answer
+        server._run_request = lambda _request: Path({str(ran)!r}).touch() or 0
+        def _answer(conn, running):
+            status = answer(conn, running)
+            Path({str(answered)!r}).touch()
+            return status
+        server._answer = _answer
+        """
+    )
+    body = json.dumps({"v": 1, "cwd": str(tmp_path), "env": server.env, "stdin": _allow_stdin()}).encode()
+
+    first, _reply = send(server.socket_path, _frame(body), go=False)
+
+    assert first == _ACK
+    wait_for(answered.exists)
+    assert not ran.exists()
 
 
 def test_a_frame_over_the_size_cap_gets_retry_and_the_server_stays_up(server: Server, tmp_path: Path) -> None:
@@ -288,6 +316,7 @@ def test_a_client_hangup_kills_the_child(server: Server, tmp_path: Path) -> None
         conn.connect(str(server.socket_path))
         conn.sendall(_frame(body))
         assert conn.recv(1) == _ACK
+        conn.sendall(_GO)
         wait_for(lambda: pid_file.exists() and pid_file.read_text())
     pid = int(pid_file.read_text())
 
