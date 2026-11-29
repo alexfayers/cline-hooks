@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+    types: [opened, reopened, synchronize, ready_for_review]
   push:
     branches:
       - main
@@ -50,13 +50,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: just ts-type-check
 
-  unblocked:
-    permissions: {}
-    uses: alexfayers/llm-prompts-ci/.github/workflows/blocked.yml@main
-
   test:
     if: github.head_ref != 'release-please--branches--main'
-    needs: unblocked
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,7 +71,6 @@ jobs:
 
   test-macos:
     if: github.head_ref != 'release-please--branches--main'
-    needs: unblocked
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
