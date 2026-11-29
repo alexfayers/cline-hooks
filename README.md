@@ -181,7 +181,7 @@
 | tests/test\_research\_tracker.py                        |       50 |        0 |        0 |        0 |    100% |           |
 | tests/test\_response.py                                 |      200 |        0 |        0 |        0 |    100% |           |
 | tests/test\_retrospective\_tracker.py                   |       78 |        0 |       10 |        0 |    100% |           |
-| tests/test\_server.py                                   |      238 |        1 |       20 |        1 |     99% |        80 |
+| tests/test\_server.py                                   |      235 |        1 |       20 |        1 |     99% |        80 |
 | tests/test\_skill\_tracker.py                           |       86 |        0 |        8 |        0 |    100% |           |
 | tests/test\_state.py                                    |       67 |        0 |        4 |        0 |    100% |           |
 | tests/test\_state\_jsonfile.py                          |       69 |        0 |        6 |        0 |    100% |           |
@@ -191,7 +191,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15464** |  **218** | **1934** |  **124** | **98%** |           |
+| **TOTAL**                                               | **15461** |  **218** | **1934** |  **124** | **98%** |           |
 
 
 ## Setup coverage badge
