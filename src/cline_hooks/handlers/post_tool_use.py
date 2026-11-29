@@ -72,6 +72,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
             task_id=hook.stateKey,
             tool_name=tool_name,
             parameters=parameters,
+            tool_result=hook.postToolUse.result,
             workspace_roots=hook.workspaceRoots,
             agent_type=hook.agentType,
             agent_id=hook.agentId,
