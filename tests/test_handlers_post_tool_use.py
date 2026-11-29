@@ -126,6 +126,13 @@ class TestHandlePostToolUse:
         context = cast("str", result.get("contextModification", ""))
         assert "FAILED" in context
 
+    def test_failed_build_tool_call_triggers_alert(self) -> None:
+        hook = _make_hook("execute_command", success=False, result="BUILD FAILED: boom", parameters={"command": "just"})
+        result = _run(hook)
+        assert result is not None
+        context = cast("str", result.get("contextModification", ""))
+        assert "It FAILED" in context
+
     def test_failed_tool_for_subagent_does_not_fire_persist_reminder(self) -> None:
         hook = _make_hook("replace_in_file", success=False)
         hook.agentId = "agent-7"

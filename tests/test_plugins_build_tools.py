@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
-from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
 from cline_hooks.plugins.build_tools import BuildToolsPlugin, all_build_commands
 
 if TYPE_CHECKING:
@@ -32,9 +32,9 @@ class TestBuildToolsPluginWorkspaceContext:
         assert plugin.on_hook("TaskStart", logger=logging.getLogger("test"), workspace_roots=[]) is None
 
 
-def _post_tool_use(tool_name: str, command: str) -> HookResult | None:
+def _post_tool_use(tool_name: str, command: str, hook_name: str = CanonicalHook.POST_TOOL_USE) -> HookResult | None:
     return BuildToolsPlugin().on_hook(
-        CanonicalHook.POST_TOOL_USE,
+        hook_name,
         logger=logging.getLogger("test"),
         tool_name=tool_name,
         parameters={"command": command},
@@ -85,3 +85,8 @@ class TestBuildToolsPluginFailureNotice:
         use_plugins(BuildToolsPlugin(), FakeBuildPlugin())
 
         assert _post_tool_use(CanonicalTool.SHELL, "timeout 60 fakebuild") is not None
+
+    def test_failed_build_tool_call_alerts(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(BuildToolsPlugin())
+
+        assert _post_tool_use(CanonicalTool.SHELL, "just", PluginScope.TOOL_FAILED) is not None

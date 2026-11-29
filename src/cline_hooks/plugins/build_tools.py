@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from cline_hooks.core.parameters import ShellParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookimpl, hookspec
-from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalHook
+from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalHook, PluginScope
 from cline_hooks.handlers.commands import extract_commands, parse_command
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ class BuildToolsPlugin(HooksPlugin):
         return DEFAULT_BUILD_COMMANDS
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
-        """Alert when a build tool's shell result reports a build failure.
+        """Alert when a build tool's PostToolUse or ToolFailed shell result reports a build failure.
 
         Args:
             hook_name: The hook event name.
@@ -101,7 +101,7 @@ class BuildToolsPlugin(HooksPlugin):
         Returns:
             A HookResult alerting on a build failure, otherwise None.
         """
-        if hook_name != CanonicalHook.POST_TOOL_USE:
+        if hook_name not in {CanonicalHook.POST_TOOL_USE, PluginScope.TOOL_FAILED}:
             return None
         tool_result = kwargs.get("tool_result")
         if not (isinstance(tool_result, str) and "BUILD FAILED" in tool_result):
