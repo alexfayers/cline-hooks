@@ -176,3 +176,18 @@ and returns `True` if the command should be blocked.
 Parse a command with `parse_command` from `cline_hooks.handlers.commands`, never `bashlex.parse`.
 It raises `bashlex.errors.ParsingError` on a command bashlex cannot finish parsing.
 Pass its result to `extract_commands` for a `list[ParsedCommand]`.
+
+## Session counts
+
+`cline_hooks.state.store.session_counts(state_key)` returns the counts recorded for one session and its subagents, keyed by the hook state key.
+cline-hooks sends none of them anywhere. A session not counted for 30 days is dropped.
+
+| Map | Key | Counts |
+|-----|-----|--------|
+| `agents` | The `subagent_type` of a subagent-spawning call, or the tool name when it has none | Subagent-spawning calls |
+| `skills` | The skill name or `<skill>/<part>.md` key | Skill loads |
+| `commands` | The slash command name a user message starts with, without the `/` | Slash commands |
+| `blocks` | The class name of the plugin whose block was used | Blocked calls |
+| `plugins` | `<PluginClass>:<hook or scope name>` | Plugin results that were not `None` |
+
+A hook event writes the counts in one update of `session-counts.json`, and writes nothing when it counted nothing.

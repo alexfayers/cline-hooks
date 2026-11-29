@@ -31,11 +31,14 @@ from cline_hooks.core.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
+from cline_hooks.plugins.tracking import TrackingPlugin
 import cline_hooks.state.disabled_plugins as disabled_plugins_module
+from cline_hooks.state.store import session_counts
 from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from pathlib import Path
 
     from cline_hooks.core.frontend import FrontendSpec
     from cline_hooks.core.protocol import Protocol
@@ -536,3 +539,108 @@ class TestPluginToggles:
             main()
 
         assert excinfo.value.code == 2
+
+
+class Blocker(HooksPlugin):
+    def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+        return HookResult(block="no") if hook_name == CanonicalHook.PRE_TOOL_USE else None
+
+
+class Quiet(HooksPlugin):
+    def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+        return None
+
+
+_READ_PAYLOAD: dict[str, object] = {
+    "hookName": "PreToolUse",
+    "taskId": "task-1",
+    "workspaceRoots": [],
+    "preToolUse": {"toolName": "read_file", "parameters": {"path": "README.md"}},
+}
+
+
+class TestSessionCounts:
+    def test_counts_each_plugin_result_per_hook_event(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(Talker(), Quiet())
+
+        _run(_TASK_START_PAYLOAD)
+        _run(_TASK_START_PAYLOAD)
+
+        assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 2}
+
+    def test_writes_no_state_when_no_plugin_returns_a_result(
+        self, use_plugins: Callable[..., None], tmp_path: Path
+    ) -> None:
+        use_plugins(Quiet())
+
+        _run(_TASK_START_PAYLOAD)
+
+        assert not (tmp_path / "session-counts.json").exists()
+
+    def test_counts_the_plugin_that_blocked(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(Blocker())
+
+        _run(_READ_PAYLOAD)
+
+        assert session_counts("task-1")["blocks"] == {"Blocker": 1}
+
+    @pytest.mark.parametrize(
+        ("message", "expected"),
+        [("/review the parser", {"review": 1}), ("/home/user/notes.txt is broken", {}), ("review /src", {})],
+    )
+    def test_counts_a_slash_command_by_name(self, message: str, expected: dict[str, int]) -> None:
+        _run({
+            "hookName": "UserPromptSubmit",
+            "taskId": "task-1",
+            "workspaceRoots": [],
+            "userPromptSubmit": {"userMessage": message},
+        })
+
+        assert session_counts("task-1")["commands"] == expected
+
+    def test_counts_each_skill_load_and_subagent_type(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(TrackingPlugin())
+        calls = [
+            ("use_skill", {"skill": "git-usage"}),
+            ("use_skill", {"skill": "git-usage"}),
+            ("spawn_agent", {"prompt": "look", "subagent_type": "Explore"}),
+            ("spawn_agent", {"prompt": "look"}),
+        ]
+
+        for tool_name, parameters in calls:
+            _run({
+                "hookName": "PostToolUse",
+                "taskId": "task-1",
+                "workspaceRoots": [],
+                "postToolUse": {"toolName": tool_name, "parameters": parameters, "success": True, "executionTimeMs": 0},
+            })
+
+        counts = session_counts("task-1")
+        assert counts["skills"] == {"git-usage": 2}
+        assert counts["agents"] == {"Explore": 1, "spawn_agent": 1}
+
+    def test_sums_the_counts_of_the_sessions_subagents(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(Talker())
+
+        _run(_TASK_START_PAYLOAD)
+        _run({**_TASK_START_PAYLOAD, "agentId": "agent-7"})
+        _run({**_TASK_START_PAYLOAD, "taskId": "task-10"})
+
+        assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 2}
+
+    def test_a_failed_count_write_keeps_the_block(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(Blocker())
+
+        with patch("cline_hooks._main.flush_counts", side_effect=OSError("disk full")) as flush:
+            output = _run(_READ_PAYLOAD)
+
+        flush.assert_called_once()
+        assert json.loads(output[0])["cancel"] is True
+
+    def test_skips_a_stored_entry_that_is_not_a_map(self, use_plugins: Callable[..., None], tmp_path: Path) -> None:
+        (tmp_path / "session-counts.json").write_text(json.dumps({"other": [1]}))
+        use_plugins(Talker())
+
+        _run(_TASK_START_PAYLOAD)
+
+        assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 1}
