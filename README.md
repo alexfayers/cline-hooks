@@ -54,7 +54,7 @@
 | src/cline\_hooks/frontends/pi/protocol.py               |       40 |        1 |        4 |        1 |     95% |       115 |
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      230 |        6 |      108 |       10 |     95% |264, 279, 333, 377, 381, 427, 434-\>432, 436-\>432, 438-\>432, 439-\>438 |
+| src/cline\_hooks/handlers/commands.py                   |      230 |        6 |      108 |        9 |     96% |264, 279, 333, 377, 381, 427, 436-\>432, 438-\>432, 439-\>438 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       54 |        3 |       12 |        1 |     94% | 33-34, 89 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -113,6 +113,7 @@
 | tests/conftest.py                                       |      177 |        2 |       14 |        0 |     99% |   58, 187 |
 | tests/test\_agents\_tracker.py                          |       71 |        0 |        4 |        0 |    100% |           |
 | tests/test\_bookkeeping\_tools.py                       |       11 |        0 |        0 |        0 |    100% |           |
+| tests/test\_client.py                                   |       83 |        0 |        0 |        0 |    100% |           |
 | tests/test\_config.py                                   |       26 |        0 |        0 |        0 |    100% |           |
 | tests/test\_context.py                                  |       83 |        0 |        0 |        0 |    100% |           |
 | tests/test\_core\_frontend.py                           |      130 |        4 |        6 |        0 |     97% |27, 30, 33, 36 |
@@ -180,7 +181,7 @@
 | tests/test\_research\_tracker.py                        |       50 |        0 |        0 |        0 |    100% |           |
 | tests/test\_response.py                                 |      200 |        0 |        0 |        0 |    100% |           |
 | tests/test\_retrospective\_tracker.py                   |       78 |        0 |       10 |        0 |    100% |           |
-| tests/test\_server.py                                   |      217 |        1 |       18 |        1 |     99% |        79 |
+| tests/test\_server.py                                   |      238 |        1 |       20 |        1 |     99% |        80 |
 | tests/test\_skill\_tracker.py                           |       86 |        0 |        8 |        0 |    100% |           |
 | tests/test\_state.py                                    |       67 |        0 |        4 |        0 |    100% |           |
 | tests/test\_state\_jsonfile.py                          |       69 |        0 |        6 |        0 |    100% |           |
@@ -190,7 +191,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15360** |  **218** | **1932** |  **125** | **98%** |           |
+| **TOTAL**                                               | **15464** |  **218** | **1934** |  **124** | **98%** |           |
 
 
 ## Setup coverage badge
