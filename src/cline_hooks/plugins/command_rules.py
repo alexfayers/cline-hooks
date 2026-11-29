@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from cline_hooks.core.plugin import HooksPlugin, hookimpl, hookspec
 from cline_hooks.handlers.commands import CommandRule, _split_git_words
-from cline_hooks.plugins.build_tools import all_build_commands
+from cline_hooks.plugins.build_tools import is_build_invocation
 
 if TYPE_CHECKING:
     from cline_hooks.handlers.commands import ParsedCommand
@@ -117,14 +117,6 @@ def validate_git_commit_file_message(cmd: ParsedCommand, _all: list[ParsedComman
     return False
 
 
-_NON_BUILD_FLAGS = frozenset({"--help", "--version"})
-
-
-def _is_build_invocation(cmd: ParsedCommand | None) -> bool:
-    """Return True when the command runs a build tool and is not a help or version query."""
-    return cmd is not None and cmd.name in all_build_commands() and _NON_BUILD_FLAGS.isdisjoint(cmd.flags)
-
-
 _VALUE_SHORT_OPTIONS = {"grep": frozenset("efmABCdD"), "head": frozenset("nc"), "tail": frozenset("ncs")}
 _PATTERN_OPTIONS = frozenset({"e", "f", "--regexp", "--file"})
 _VALUE_LONG_OPTIONS = frozenset({
@@ -179,12 +171,12 @@ def reads_piped_build_output(cmd: ParsedCommand) -> bool:
     """Return True when a grep, head or tail command reads a build command's output from stdin."""
     file_inputs = _file_inputs(cmd)
     reads_stdin = not file_inputs or "-" in file_inputs
-    return cmd.name in _VALUE_SHORT_OPTIONS and _is_build_invocation(cmd.piped_from) and reads_stdin
+    return cmd.name in _VALUE_SHORT_OPTIONS and is_build_invocation(cmd.piped_from) and reads_stdin
 
 
 def _filters_build_output(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
     """Return True when the command reads a log a build command redirected its output to."""
-    build_logs = {Path(log) for build in all_commands if _is_build_invocation(build) for log in build.redirect_outputs}
+    build_logs = {Path(log) for build in all_commands if is_build_invocation(build) for log in build.redirect_outputs}
     return not build_logs.isdisjoint(map(Path, _file_inputs(cmd)))
 
 
