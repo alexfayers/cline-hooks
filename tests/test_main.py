@@ -18,6 +18,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 import cline_hooks
+from cline_hooks.__main__ import _server_enabled
 from cline_hooks._main import (
     _build_parser,
     _invocation_filter,
@@ -644,3 +645,46 @@ class TestSessionCounts:
         _run(_TASK_START_PAYLOAD)
 
         assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 1}
+
+
+class TestServerEnabled:
+    @pytest.fixture(autouse=True)
+    def _linux_without_server_variable(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("sys.platform", "linux")
+        monkeypatch.delenv("CLINE_HOOKS_SERVER", raising=False)
+
+    @pytest.mark.parametrize(("text", "expected"), [("server = true\n", True), ("server = false\n", False)])
+    def test_reads_the_config_file(self, text: str, expected: bool, write_config: Callable[[str], None]) -> None:
+        write_config(text)
+
+        assert _server_enabled() is expected
+
+    @pytest.mark.parametrize(
+        ("variable", "expected"), [("0", False), ("1", True), ("true", True), ("off", False), ("y", False)]
+    )
+    def test_the_environment_beats_the_config_file(
+        self,
+        variable: str,
+        expected: bool,
+        monkeypatch: pytest.MonkeyPatch,
+        write_config: Callable[[str], None],
+    ) -> None:
+        write_config("server = false\n" if expected else "server = true\n")
+        monkeypatch.setenv("CLINE_HOOKS_SERVER", variable)
+
+        assert _server_enabled() is expected
+
+    def test_an_empty_variable_falls_back_to_the_config_file(
+        self, monkeypatch: pytest.MonkeyPatch, write_config: Callable[[str], None]
+    ) -> None:
+        write_config("server = true\n")
+        monkeypatch.setenv("CLINE_HOOKS_SERVER", "")
+
+        assert _server_enabled() is True
+
+    @pytest.mark.parametrize("text", [None, "not toml [", "server = 5\n", 'server = "maybe"\n'])
+    def test_a_missing_or_bad_file_or_value_is_off(self, text: str | None, write_config: Callable[[str], None]) -> None:
+        if text is not None:
+            write_config(text)
+
+        assert _server_enabled() is False
