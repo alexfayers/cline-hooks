@@ -1,0 +1,9 @@
+{
+  "optionalSections": ["Dependencies", "Issues"],
+  "yappyTiers": [
+    { "label": "slightly yappy", "words": 120, "lines": 100 },
+    { "label": "yappy", "words": 200, "lines": 200 },
+    { "label": "very yappy", "words": 300, "lines": 400 }
+  ],
+  "lockfiles": ["package-lock.json", "pnpm-lock.yaml", "uv.lock"]
+}
