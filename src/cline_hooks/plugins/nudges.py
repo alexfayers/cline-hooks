@@ -6,6 +6,7 @@ import random
 import re
 from typing import TYPE_CHECKING
 
+from cline_hooks.core.git import is_repo_root, run_git
 from cline_hooks.core.parameters import ShellParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.protocol import get_protocol
@@ -233,19 +234,9 @@ def _get_diff_line_count(workspace_roots: list[str]) -> int:
     Returns:
         Total diff line count, or 0 if no repo or no diff.
     """
-    import git.exc  # ruff: ignore[import-outside-top-level]
-
     for root in workspace_roots:
-        try:
-            repo = git.Repo(root)
-            diff = repo.git.diff("--stat", "HEAD")
-        except (
-            git.exc.InvalidGitRepositoryError,
-            git.exc.GitCommandError,
-            git.exc.NoSuchPathError,
-        ):
-            continue
-        else:
+        diff = run_git(root, "diff", "--stat", "HEAD") if is_repo_root(root) else None
+        if diff is not None:
             return sum(_parse_diff_stat_line(line) for line in diff.splitlines())
     return 0
 

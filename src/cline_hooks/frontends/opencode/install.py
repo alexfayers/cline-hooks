@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from cline_hooks.core.protocol import Protocol
 
 
-def config_dir() -> Path:
+def home_dir() -> Path:
     """Return opencode's global config directory, as opencode resolves it.
 
     Returns:
@@ -44,7 +44,7 @@ class OpencodeInstaller(Installer):
         Returns:
             Path to cline-hooks.ts in opencode's global plugins directory.
         """
-        return config_dir() / "plugins" / "cline-hooks.ts"
+        return home_dir() / "plugins" / "cline-hooks.ts"
 
     def install(self, protocol_cls: type[Protocol], target: str | None, *, force: bool = False) -> None:
         """Write the bridge plugin, pointed at the resolved binary.

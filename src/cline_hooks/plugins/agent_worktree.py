@@ -3,8 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import git
-
+from cline_hooks.core.git import run_git
 from cline_hooks.core.hook_kwargs import PreToolUseKwargs
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.protocol import get_protocol
@@ -18,12 +17,10 @@ WRITER_ROLE = "writer"
 
 def _worktree_path(path: Path, worktree: str) -> Path | None:
     """Return the same file under the worktree, or None where the path is not in its repo's primary checkout."""
-    try:
-        repo = git.Repo(worktree, search_parent_directories=True)
-    except (git.InvalidGitRepositoryError, git.NoSuchPathError):
+    paths = run_git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")
+    if paths is None:
         return None
-    common_dir = Path(repo.common_dir).resolve()
-    top = Path(repo.working_tree_dir or "").resolve()
+    common_dir, top = (Path(line).resolve() for line in paths.splitlines())
     primary = common_dir.parent
     if common_dir.name != ".git" or not path.is_relative_to(primary) or path.is_relative_to(top):
         return None

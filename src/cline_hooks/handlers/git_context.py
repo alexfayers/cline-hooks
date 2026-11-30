@@ -2,42 +2,13 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-import subprocess
+
+from cline_hooks.core.git import is_repo_root, run_git
 
 logger = logging.getLogger("hooks.git_context")
 
 MAIN_BRANCH = "main"
 MAX_UNMERGED_BRANCHES = 5
-GIT_TIMEOUT_SECONDS = 5
-
-
-def _git(root: str, *args: str) -> str | None:
-    """Run a git command in a directory.
-
-    Args:
-        root: The directory to run git in.
-        *args: The git arguments.
-
-    Returns:
-        The command's stdout, or None where git fails.
-    """
-    try:
-        result = subprocess.run(
-            ["git", "-C", root, *args],  # ruff: ignore[start-process-with-partial-path]
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=GIT_TIMEOUT_SECONDS,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return result.stdout if result.returncode == 0 else None
-
-
-def _is_repo_root(root: str) -> bool:
-    """Return whether a directory is the top level of a git work tree."""
-    return _git(root, "rev-parse", "--show-prefix") == "\n"
 
 
 def _dirty_count(root: str) -> int | None:
@@ -49,8 +20,8 @@ def _dirty_count(root: str) -> int | None:
     Returns:
         The dirty file count, or None where git fails.
     """
-    unstaged = _git(root, "diff", "--name-only", "-z")
-    untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    unstaged = run_git(root, "diff", "--name-only", "-z")
+    untracked = run_git(root, "ls-files", "--others", "--exclude-standard", "-z")
     if unstaged is None or untracked is None:
         return None
     return unstaged.count("\0") + untracked.count("\0")
@@ -66,7 +37,7 @@ def _unmerged_branches_line(root: str) -> str | None:
         The summary line, or None where there is no main branch or no unmerged branch.
     """
     no_merged = f"--no-merged=refs/heads/{MAIN_BRANCH}"
-    names = (_git(root, "for-each-ref", no_merged, "--format=%(refname:short)", "refs/heads") or "").splitlines()
+    names = (run_git(root, "for-each-ref", no_merged, "--format=%(refname:short)", "refs/heads") or "").splitlines()
     if len(names) > MAX_UNMERGED_BRANCHES:
         names = [*names[:MAX_UNMERGED_BRANCHES], f"+{len(names) - MAX_UNMERGED_BRANCHES} more"]
     return f"Unmerged local branches: {', '.join(names)}" if names else None
@@ -81,10 +52,10 @@ def _upstream_line(root: str) -> str | None:
     Returns:
         The ahead/behind line, or None where there is no upstream or the branch is level with it.
     """
-    upstream = _git(root, "rev-parse", "--abbrev-ref", "@{u}")
+    upstream = run_git(root, "rev-parse", "--abbrev-ref", "@{u}")
     if not upstream:
         return None
-    counts = _git(root, "rev-list", "--left-right", "--count", "HEAD...@{u}")
+    counts = run_git(root, "rev-list", "--left-right", "--count", "HEAD...@{u}")
     if not counts:
         return None
     summary = ", ".join(
@@ -105,13 +76,13 @@ def get_git_context(workspace_roots: list[str]) -> str | None:
         present; or None if no valid git repo found.
     """
     for root in workspace_roots:
-        if not _is_repo_root(root):
+        if not is_repo_root(root):
             continue
 
-        head_ref = _git(root, "symbolic-ref", "-q", "HEAD")
+        head_ref = run_git(root, "symbolic-ref", "-q", "HEAD")
         branch = head_ref.strip().removeprefix("refs/heads/") if head_ref else "detached HEAD"
 
-        log = _git(root, "log", "-3", "-z", "--no-show-signature", "--format=%B")
+        log = run_git(root, "log", "-3", "-z", "--no-show-signature", "--format=%B")
         commits = [message.split("\n", 1)[0] for message in (log or "").split("\0")[:-1]]
         commits_str = "\n".join(f"  - {s}" for s in commits)
 
@@ -143,4 +114,4 @@ def get_dirty_count(workspace_roots: list[str]) -> int | None:
     Returns:
         Dirty file count, or None if no valid repo found or git fails.
     """
-    return next((_dirty_count(root) for root in workspace_roots if _is_repo_root(root)), None)
+    return next((_dirty_count(root) for root in workspace_roots if is_repo_root(root)), None)

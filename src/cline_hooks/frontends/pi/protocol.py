@@ -9,7 +9,7 @@ from cline_hooks.core.frontend import EXACT_MATCH, frontend
 from cline_hooks.core.payload import PayloadEnvelope, StandardPayloadProtocol, ToolParams
 from cline_hooks.core.protocol import HookRegistration, exit_allow, exit_block
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
-from cline_hooks.frontends.pi.install import PiInstaller, agent_dir
+from cline_hooks.frontends.pi.install import PiInstaller, home_dir
 from cline_hooks.frontends.pi.models import (
     PiEditParams,
     PiEnvelope,
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 
 def _skills_dir() -> Path:
-    return agent_dir() / "skills"
+    return home_dir() / "skills"
 
 
 @frontend(

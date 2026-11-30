@@ -1,4 +1,4 @@
-@_default: lint type-check test
+@_default: lint type-check ts-lint ts-type-check test
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}
@@ -9,6 +9,7 @@ lint: _uv
 
 lint-check: _uv
     uv run ruff check src/ tests/
+    uv run ruff format --check src/ tests/
 
 type-check: _uv
     uv run mypy src/ tests/
@@ -17,17 +18,15 @@ type-check: _uv
     pnpm install --frozen-lockfile --silent
 
 ts-lint: _pnpm
-    pnpm exec biome check src/cline_hooks/frontends/pi/extension.ts src/cline_hooks/frontends/opencode/plugin.ts
+    pnpm exec biome check
 
 ts-type-check: _pnpm
     pnpm exec tsc -p tsconfig.json
 
-test: _uv
-    uv run pytest -vv --nf
+test *args: _uv
+    uv run pytest -vv --nf {{args}}
 
-test-cov: _uv
-    uv run coverage run -m pytest -vv --nf -s
-    uv run coverage report --show-missing
+test-cov: (test "--cov")
 
 # Records the Claude Code hook entries before the upgrade smoke test.
 upgrade-seed:

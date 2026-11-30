@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 from cline_hooks.core.frontend import frontend
 from cline_hooks.core.protocol import exit_allow, exit_block
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeHookSpec
-from cline_hooks.frontends.codex.install import CodexInstaller
+from cline_hooks.frontends.codex.install import CodexInstaller, home_dir
 
 if TYPE_CHECKING:
     from cline_hooks.core.protocol import RawPayload
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
     name="codex",
     display_name="Codex",
     installer=CodexInstaller(),
-    skills_dir=lambda: Path.home() / ".codex" / "skills",
+    skills_dir=lambda: home_dir() / "skills",
 )
 class CodexProtocol(ClaudeCodeHookSpec):
     """Codex hook protocol.

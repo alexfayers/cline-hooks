@@ -6,8 +6,7 @@ import shlex
 import time
 from typing import TYPE_CHECKING, TypedDict, cast
 
-import git
-
+from cline_hooks.core.git import run_git
 from cline_hooks.core.hook_kwargs import PreShellKwargs, PreToolUseKwargs
 from cline_hooks.core.install import binary_names
 from cline_hooks.core.parameters import FileEditParameters, parameters_for
@@ -53,11 +52,11 @@ def _git_dir_of(path: str) -> str | None:
     """Return the git directory of the working tree holding the path, or None outside any repo."""
     absolute = Path(path).absolute()
     directory = next(candidate for candidate in (absolute, *absolute.parents) if candidate.is_dir())
-    try:
-        repo = git.Repo(directory, search_parent_directories=True)
-    except git.InvalidGitRepositoryError:
+    state = run_git(directory, "rev-parse", "--absolute-git-dir", "--is-bare-repository")
+    if state is None:
         return None
-    return None if repo.bare else str(repo.git_dir)
+    git_dir, bare = state.splitlines()
+    return None if bare == "true" else git_dir
 
 
 def _alive(lock: _Lock, now: float) -> bool:

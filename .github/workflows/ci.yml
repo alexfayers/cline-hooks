@@ -28,7 +28,6 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
       - run: just ts-lint
 
   type-check:
@@ -47,7 +46,6 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
       - run: just ts-type-check
 
   test:
@@ -63,7 +61,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest -vv --nf --cov=.
+      - run: just test-cov
       - uses: py-cov-action/python-coverage-comment-action@v4.7
         with:
           GITHUB_TOKEN: ${{ github.token }}
