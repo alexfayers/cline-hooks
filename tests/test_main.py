@@ -489,7 +489,7 @@ class TestPluginToggles:
         self, use_plugins: Callable[..., None], capsys: pytest.CaptureFixture[str], content: str
     ) -> None:
         use_plugins(Talker())
-        disabled_plugins_module._STATE_PATH.write_text(content)
+        disabled_plugins_module._state_path().write_text(content)
 
         assert collect_hook_results([Talker()], "TaskStart").notes == ["talker saw TaskStart"]
         assert "state:           enabled" in _plugins_output(capsys)
@@ -508,14 +508,14 @@ class TestPluginToggles:
         self, use_plugins: Callable[..., None], content: str
     ) -> None:
         use_plugins(Talker())
-        disabled_plugins_module._STATE_PATH.write_text(content)
+        disabled_plugins_module._state_path().write_text(content)
 
         _run_plugins_verb("--disable", "Talker")
-        assert set(json.loads(disabled_plugins_module._STATE_PATH.read_text())) == {"Talker"}
+        assert set(json.loads(disabled_plugins_module._state_path().read_text())) == {"Talker"}
 
-        disabled_plugins_module._STATE_PATH.write_text(content)
+        disabled_plugins_module._state_path().write_text(content)
         _run_plugins_verb("--enable", "Talker")
-        assert json.loads(disabled_plugins_module._STATE_PATH.read_text()) == {}
+        assert json.loads(disabled_plugins_module._state_path().read_text()) == {}
 
     def test_names_match_case_insensitively(self, use_plugins: Callable[..., None]) -> None:
         use_plugins(Talker())

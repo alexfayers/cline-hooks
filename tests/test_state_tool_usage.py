@@ -28,4 +28,4 @@ def test_old_use_counts_for_less_and_a_tool_decayed_away_is_forgotten() -> None:
     record_tool_use("pi", "kept", FAR_FUTURE)
 
     assert top_tools("pi", 5, FAR_FUTURE) == ["kept"]
-    assert list(json.loads(tool_usage_module._USAGE_PATH.read_text(encoding="utf-8"))["pi"]) == ["kept"]
+    assert list(json.loads(tool_usage_module._usage_path().read_text(encoding="utf-8"))["pi"]) == ["kept"]

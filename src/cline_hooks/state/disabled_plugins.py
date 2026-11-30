@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from cline_hooks.state.jsonfile import read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
-_STATE_PATH = get_data_dir() / "disabled_plugins.json"
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _state_path() -> Path:
+    return get_data_dir() / "disabled_plugins.json"
 
 
 class DisabledPlugin(TypedDict):
@@ -23,7 +28,7 @@ def disable(name: str, reason: str | None = None) -> None:
         name: The plugin's class name.
         reason: Why the plugin was disabled, kept for auditing.
     """
-    with updated_json(_STATE_PATH, dict[str, DisabledPlugin]()) as data:
+    with updated_json(_state_path(), dict[str, DisabledPlugin]()) as data:
         _drop_malformed(data)
         data[name] = {"reason": reason, "at": datetime.now(UTC).isoformat(timespec="seconds")}
 
@@ -34,7 +39,7 @@ def enable(name: str) -> None:
     Args:
         name: The plugin's class name.
     """
-    with updated_json(_STATE_PATH, dict[str, DisabledPlugin]()) as data:
+    with updated_json(_state_path(), dict[str, DisabledPlugin]()) as data:
         _drop_malformed(data)
         data.pop(name, None)
 
@@ -56,6 +61,6 @@ def disabled_plugins() -> dict[str, DisabledPlugin]:
         Each disabled plugin's reason and the time it was disabled, leaving out
         any entry of the wrong shape, so a damaged file leaves plugins enabled.
     """
-    data = read_json(_STATE_PATH, dict[str, DisabledPlugin]())
+    data = read_json(_state_path(), dict[str, DisabledPlugin]())
     _drop_malformed(data)
     return data

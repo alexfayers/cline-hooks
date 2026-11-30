@@ -98,7 +98,7 @@ class TestConcurrentWrites:
         for thread in threads:
             thread.join()
 
-        data: dict[str, list[str]] = read_json(memory_tracker_module._STATE_PATH, {})
+        data: dict[str, list[str]] = read_json(memory_tracker_module._state_path(), {})
         assert sorted(data[_TASK]) == sorted(tool_names)
 
 

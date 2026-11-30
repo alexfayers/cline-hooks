@@ -51,7 +51,7 @@ class TestBounds:
     def test_guard_is_capped_to_max_tracked_sessions(self) -> None:
         for i in range(module._MAX_TRACKED_SESSIONS + 10):
             record_session(f"t{i}")
-        data = read_json(module._STATE_PATH, module._default())
+        data = read_json(module._state_path(), module._default())
         counted = cast("list[str]", data["counted_sessions"])
         assert len(counted) == module._MAX_TRACKED_SESSIONS
 
@@ -63,7 +63,7 @@ class TestBounds:
 
 class TestPersistence:
     def test_corrupt_state_is_treated_as_fresh(self) -> None:
-        module._STATE_PATH.write_text("not json")
+        module._state_path().write_text("not json")
         assert get_count() == 0
         assert record_session("t1") == 1
 
@@ -91,7 +91,6 @@ class TestConcurrency:
         assert get_count() == thread_count
 
     def test_concurrent_processes_do_not_lose_updates(self, tmp_path: Path) -> None:
-        state_path = tmp_path / "cross-process-retrospective-state.json"
         process_count = 16
         src_dir = str(Path(__file__).parent.parent / "src")
         processes = [
@@ -99,21 +98,14 @@ class TestConcurrency:
                 [
                     sys.executable,
                     "-c",
-                    (
-                        "import sys, pathlib\n"
-                        "import cline_hooks.state.retrospective as m\n"
-                        "m._STATE_PATH = pathlib.Path(sys.argv[1])\n"
-                        "m.record_session(sys.argv[2])\n"
-                    ),
-                    str(state_path),
+                    "import sys\nimport cline_hooks.state.retrospective as m\nm.record_session(sys.argv[1])\n",
                     f"session-{i}",
                 ],
-                env={"PYTHONPATH": src_dir, "CLINE_HOOKS_DATA_DIR": str(tmp_path / "data")},
+                env={"PYTHONPATH": src_dir, "CLINE_HOOKS_DATA_DIR": str(tmp_path)},
             )
             for i in range(process_count)
         ]
         for process in processes:
             assert process.wait() == 0
 
-        module._STATE_PATH = state_path
         assert get_count() == process_count
