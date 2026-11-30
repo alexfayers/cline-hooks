@@ -13,7 +13,7 @@ import pytest
 HARNESS = Path(__file__).parent / "pi_extension_harness.mjs"
 TEMPLATE = Path(__file__).parents[1] / "src" / "cline_hooks" / "frontends" / "pi" / "extension.ts"
 
-HOOK_TIMEOUT_MS = "35_000"
+HOOK_TIMEOUT_MS = "70_000"
 GIT_TIMEOUT_MS = "2_000"
 PENDING_SNAPSHOT_MAX_MS = "3_600_000"
 TEST_HOOK_TIMEOUT_MS = 500

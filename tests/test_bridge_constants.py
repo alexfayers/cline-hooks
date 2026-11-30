@@ -42,6 +42,6 @@ def test_pi_bridge_snapshots_every_pi_shell_tool() -> None:
     assert set(re.findall(r'"([^"]+)"', _constant(PI_BRIDGE, "SHELL_TOOLS"))) == shell_tools
 
 
-def test_pi_hook_timeout_outlasts_the_server_event_deadline() -> None:
+def test_pi_hook_timeout_outlasts_a_served_call() -> None:
     hook_timeout_ms = int(_constant(PI_BRIDGE, "HOOK_TIMEOUT_MS").replace("_", ""))
-    assert hook_timeout_ms > server._EVENT_DEADLINE_SECONDS * 1000
+    assert hook_timeout_ms > (server._ACK_SECONDS + server._CHILD_DEADLINE_SECONDS) * 1000

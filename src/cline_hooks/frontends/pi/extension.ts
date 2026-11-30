@@ -7,7 +7,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 const BINARY: string = "__CLINE_HOOK_BINARY__";
 const CUSTOM_TYPE = "cline-hooks";
 const BLOCK_EXIT_CODE = 2;
-const HOOK_TIMEOUT_MS = 35_000;
+const HOOK_TIMEOUT_MS = 70_000;
 const MESSAGE_ENTRY_TYPES = new Set(["message", "custom_message"]);
 const SHELL_TOOLS = new Set(["bash", "process", "background_command"]);
 const GIT_TIMEOUT_MS = 2_000;
