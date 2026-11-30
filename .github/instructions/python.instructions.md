@@ -22,7 +22,7 @@ excludeAgent: "cloud-agent"
 
 ## Imports
 
-- Keep slow imports, such as gitpython, off the hook startup path. Import them inside the function that needs them.
+- Keep slow imports off the hook startup path. Import them inside the function that needs them.
 
 ## cline-hooks
 
