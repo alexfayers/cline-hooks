@@ -1,7 +1,7 @@
 name: Blocked
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
 concurrency:
@@ -12,4 +12,7 @@ permissions: {}
 
 jobs:
   unblocked:
+    permissions:
+      pull-requests: read
+      statuses: write
     uses: alexfayers/llm-prompts-ci/.github/workflows/blocked.yml@main
