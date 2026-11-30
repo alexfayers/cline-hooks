@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.8.0](https://github.com/alexfayers/cline-hooks/compare/v0.7.1...v0.8.0) (2026-11-30)
+
+
+### Features
+
+* record per-session usage counts and add session_counts ([#283](https://github.com/alexfayers/cline-hooks/issues/283)) ([8b1c41b](https://github.com/alexfayers/cline-hooks/commit/8b1c41b02b3d9b3bd56f6cc4cae6ddec9c1f0b53))
+* suggest checkpoint rewind before compacting in pi's exhausted-context note ([#284](https://github.com/alexfayers/cline-hooks/issues/284)) ([e6c0abe](https://github.com/alexfayers/cline-hooks/commit/e6c0abeefce2bcf06410efa217341cf0f9888f14))
+* thin cline-hook client behind CLINE_HOOKS_SERVER ([#294](https://github.com/alexfayers/cline-hooks/issues/294)) ([a68a925](https://github.com/alexfayers/cline-hooks/commit/a68a9259758027e6527dc1440209a3efb8308a52))
+
+
+### Bug Fixes
+
+* **build-tools:** send the build-failure notice only for build commands ([#296](https://github.com/alexfayers/cline-hooks/issues/296)) ([db15371](https://github.com/alexfayers/cline-hooks/commit/db153716b907f2736887dcacd2dfcd3fdc47842f))
+* show the build-failure notice when the build tool call fails ([#298](https://github.com/alexfayers/cline-hooks/issues/298)) ([a2350b6](https://github.com/alexfayers/cline-hooks/commit/a2350b6c308d69760c0ef13fd63420eaf17eb367))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#303](https://github.com/alexfayers/cline-hooks/issues/303)) ([1ab212e](https://github.com/alexfayers/cline-hooks/commit/1ab212ec1f0c616c3cd58de6b25f5815e1899556))
+* sync shared files from llm-prompts-ci ([#287](https://github.com/alexfayers/cline-hooks/issues/287)) ([03fef10](https://github.com/alexfayers/cline-hooks/commit/03fef1034ba2ead22b2918755d36266137ad2227))
+* sync shared files from llm-prompts-ci ([#299](https://github.com/alexfayers/cline-hooks/issues/299)) ([d368b54](https://github.com/alexfayers/cline-hooks/commit/d368b5470f5c5be14d68264368c2d05dd05dd7ad))
+* sync shared files from llm-prompts-ci ([#300](https://github.com/alexfayers/cline-hooks/issues/300)) ([a3c33ba](https://github.com/alexfayers/cline-hooks/commit/a3c33bac37b21752ce0a5b1db978443463fd4174))
+* sync shared files from llm-prompts-ci ([#304](https://github.com/alexfayers/cline-hooks/issues/304)) ([084bcf7](https://github.com/alexfayers/cline-hooks/commit/084bcf7a51eeb4a42f8311f7e3df5c1f93c9ca23))
+* sync shared files from llm-prompts-ci ([#306](https://github.com/alexfayers/cline-hooks/issues/306)) ([cf24c50](https://github.com/alexfayers/cline-hooks/commit/cf24c50fb96fb11ee6fbb9ebf98ce1b1cee137a4))
+* sync shared files from llm-prompts-ci ([#307](https://github.com/alexfayers/cline-hooks/issues/307)) ([35d447d](https://github.com/alexfayers/cline-hooks/commit/35d447d797bb032ea2be4e6defebcfdec6358100))
+
 ## [0.7.1](https://github.com/alexfayers/cline-hooks/compare/v0.7.0...v0.7.1) (2026-11-29)
 
 
