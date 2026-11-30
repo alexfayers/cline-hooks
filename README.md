@@ -56,7 +56,7 @@
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/changed\_paths.py             |       29 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      271 |        8 |      128 |       12 |     95% |264, 279, 333, 359, 361, 462, 466, 512, 519-\>517, 521-\>517, 523-\>517, 524-\>523 |
+| src/cline\_hooks/handlers/commands.py                   |      271 |        8 |      128 |       11 |     95% |264, 279, 333, 359, 361, 462, 466, 512, 521-\>517, 523-\>517, 524-\>523 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       45 |        1 |       12 |        1 |     96% |        60 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -74,7 +74,7 @@
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/build\_redirect.py             |       54 |        3 |       10 |        0 |     95% |     94-96 |
 | src/cline\_hooks/plugins/build\_tools.py                |       51 |        1 |       16 |        0 |     99% |        30 |
-| src/cline\_hooks/plugins/checkout\_lock.py              |      126 |        5 |       40 |        4 |     95% |72-73, 128, 129-\>124, 131, 153 |
+| src/cline\_hooks/plugins/checkout\_lock.py              |      127 |        5 |       40 |        4 |     95% |73-74, 129, 130-\>125, 132, 154 |
 | src/cline\_hooks/plugins/command\_rules.py              |      221 |        7 |       90 |        5 |     96% |31-\>25, 151, 222, 285, 320-321, 344, 419 |
 | src/cline\_hooks/plugins/context\_usage.py              |      103 |        1 |       40 |        1 |     99% |       218 |
 | src/cline\_hooks/plugins/delegation.py                  |       93 |        1 |       42 |        1 |     99% |       204 |
@@ -96,7 +96,7 @@
 | src/cline\_hooks/plugins/tool\_guards.py                |       91 |        3 |       36 |        1 |     97% |123-124, 160 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       70 |        1 |       16 |        0 |     99% |        42 |
 | src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |38-\>exit, 71 |
-| src/cline\_hooks/server.py                              |      422 |      422 |      104 |        0 |      0% |     7-658 |
+| src/cline\_hooks/server.py                              |      429 |      347 |      104 |        0 |     15% |86-89, 98-105, 121-134, 143-149, 158-164, 173-193, 197-198, 207-212, 221-234, 243-274, 279-293, 302-305, 312-325, 329-337, 341-352, 355, 359-383, 386-412, 415-416, 419-432, 441-447, 456-466, 475-487, 496-520, 532-538, 547-548, 560, 564-565, 569-572, 584-600, 609-618, 631-658, 667-678 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/agents.py                        |       24 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/disabled\_plugins.py             |       27 |        0 |        2 |        0 |    100% |           |
@@ -112,7 +112,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6406** |  **617** | **1758** |  **104** | **90%** |           |
+| **TOTAL**                                               | **6414** |  **542** | **1758** |  **103** | **91%** |           |
 
 
 ## Setup coverage badge
