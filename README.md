@@ -96,7 +96,7 @@
 | src/cline\_hooks/plugins/tool\_guards.py                |       91 |        3 |       36 |        1 |     97% |123-124, 160 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       70 |        1 |       16 |        0 |     99% |        42 |
 | src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |38-\>exit, 71 |
-| src/cline\_hooks/server.py                              |      421 |      421 |      104 |        0 |      0% |     7-647 |
+| src/cline\_hooks/server.py                              |      422 |      422 |      104 |        0 |      0% |     7-658 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/agents.py                        |       24 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/disabled\_plugins.py             |       26 |        0 |        2 |        0 |    100% |           |
@@ -112,7 +112,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       19 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       24 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6384** |  **616** | **1758** |  **103** | **90%** |           |
+| **TOTAL**                                               | **6385** |  **617** | **1758** |  **103** | **90%** |           |
 
 
 ## Setup coverage badge
