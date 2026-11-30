@@ -129,6 +129,26 @@ class OpencodeProtocol(StandardPayloadProtocol):
         """Allow via exit 0, JSON on stdout that the bridge plugin copies into the tool args."""
         exit_allow(json.dumps({"updated_input": dict(updated_input), "message": message}))
 
+    def allow_with_skills(
+        self,
+        skills: Mapping[str, str],
+        message: str | None = None,
+        *,
+        updated_input: Mapping[str, Any] | None = None,
+        system_message: str | None = None,
+    ) -> NoReturn:
+        """Allow via exit 0, JSON on stdout whose skill notes the bridge plugin shows once per call."""
+        changed = {} if updated_input is None else {"updated_input": dict(updated_input)}
+        exit_allow(json.dumps({**changed, "message": message, "skills": dict(skills)}))
+
+    def separates_skills(self) -> bool:
+        """Whether this protocol sends each required skill's note apart from the other notes.
+
+        Returns:
+            True: the bridge plugin shows each skill's note once per call.
+        """
+        return True
+
     def block(self, message: str) -> NoReturn:
         """Block via exit 2, error on stderr."""
         exit_block(message)

@@ -11,6 +11,7 @@ from cline_hooks.core.outcome import Outcome
 from cline_hooks.core.response import allow, block, emit, feedback
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro import KiroProtocol
+from cline_hooks.frontends.opencode import OpencodeProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
 
 
@@ -258,6 +259,49 @@ class TestEmitInputUpdate:
     def test_feedback_ignores_the_updated_input(self) -> None:
         outcome = Outcome.feedback("trace").merge(Outcome.allow(updated_input={"task": "new"}))
         assert _capture_emit(outcome) == {"cancel": True, "errorMessage": "trace"}
+
+
+SKILL_NOTE = "REQUIRED: the `a` skill:\n\ntext"
+
+
+class TestEmitSkills:
+    def test_a_protocol_without_a_skills_field_shows_the_skill_notes_among_the_notes(self) -> None:
+        outcome = Outcome.allow("ctx", SKILL_NOTE, label="REMINDER", skills={"a": SKILL_NOTE})
+        assert _capture_emit(outcome)["contextModification"] == f"REMINDER: ctx\n\n{SKILL_NOTE}"
+
+    def test_a_protocol_that_cannot_update_input_shows_the_skill_notes_and_the_fallback_note(self) -> None:
+        outcome = Outcome.allow(
+            "ctx", SKILL_NOTE, updated_input={"task": "new"}, fallback_note="try this", skills={"a": SKILL_NOTE}
+        )
+        assert _capture_emit(outcome)["contextModification"] == f"ctx\n\n{SKILL_NOTE}\n\ntry this"
+
+    def test_feedback_keeps_the_skill_notes(self) -> None:
+        outcome = Outcome.allow(SKILL_NOTE, skills={"a": SKILL_NOTE}).merge(Outcome.feedback("trace"))
+        assert _capture_emit(outcome) == {"cancel": True, "errorMessage": f"{SKILL_NOTE}\n\ntrace"}
+
+    def test_opencode_sends_the_skill_notes_as_their_own_field(self) -> None:
+        outcome = Outcome.allow("ctx", SKILL_NOTE, label="REMINDER", skills={"a": SKILL_NOTE})
+        with (
+            patch("sys.stdout", StringIO()) as buf,
+            patch("cline_hooks.core.response.get_protocol", return_value=OpencodeProtocol()),
+            pytest.raises(SystemExit),
+        ):
+            emit(outcome)
+        assert json.loads(buf.getvalue()) == {"message": "REMINDER: ctx", "skills": {"a": SKILL_NOTE}}
+
+    def test_opencode_sends_the_skill_notes_with_the_updated_input(self) -> None:
+        outcome = Outcome.allow(SKILL_NOTE, updated_input={"command": "ls"}, skills={"a": SKILL_NOTE})
+        with (
+            patch("sys.stdout", StringIO()) as buf,
+            patch("cline_hooks.core.response.get_protocol", return_value=OpencodeProtocol()),
+            pytest.raises(SystemExit),
+        ):
+            emit(outcome)
+        assert json.loads(buf.getvalue()) == {
+            "updated_input": {"command": "ls"},
+            "message": None,
+            "skills": {"a": SKILL_NOTE},
+        }
 
 
 class TestPiProtocol:

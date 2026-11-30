@@ -123,3 +123,13 @@ class TestUpdatedInput:
         merged = Outcome.allow(updated_input={"task": "a"}, fallback_note="hint").merge(Outcome.block("no"))
         assert merged.updated_input is None
         assert merged.fallback_notes == ()
+
+
+class TestSkills:
+    def test_merge_keeps_each_skill_note_once(self) -> None:
+        first = Outcome.allow(skills={"a": "first a"})
+        merged = first.merge(Outcome.allow(skills={"a": "second a", "b": "b"}))
+        assert merged.skills == {"a": "first a", "b": "b"}
+
+    def test_a_block_discards_the_skills(self) -> None:
+        assert Outcome.allow(skills={"a": "a"}).merge(Outcome.block("no")).skills == {}

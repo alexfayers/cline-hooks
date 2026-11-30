@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -32,6 +32,7 @@ class Outcome:
             frontends that can change a call's input.
         fallback_notes: Context strings shown only on frontends that cannot
             apply `updated_input`.
+        skills: The note carrying each required skill's text, by skill key.
     """
 
     disposition: Disposition = Disposition.ALLOW
@@ -40,6 +41,7 @@ class Outcome:
     label: str = ""
     updated_input: Mapping[str, Any] | None = None
     fallback_notes: tuple[str, ...] = ()
+    skills: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def message(self) -> str | None:
@@ -54,6 +56,7 @@ class Outcome:
         user_message: str = "",
         updated_input: Mapping[str, Any] | None = None,
         fallback_note: str = "",
+        skills: Mapping[str, str] | None = None,
     ) -> Outcome:
         """Build an ALLOW outcome, dropping any empty/blank notes.
 
@@ -63,6 +66,7 @@ class Outcome:
             user_message: Message surfaced directly to the user.
             updated_input: The tool's complete input as it should run.
             fallback_note: Context shown only where `updated_input` cannot be applied.
+            skills: The note carrying each required skill's text, by skill key.
 
         Returns:
             An ALLOW Outcome.
@@ -74,6 +78,7 @@ class Outcome:
             label=label,
             updated_input=updated_input,
             fallback_notes=(fallback_note,) if fallback_note.strip() else (),
+            skills=dict(skills or {}),
         )
 
     @classmethod
@@ -139,4 +144,5 @@ class Outcome:
             label=label,
             updated_input=self.updated_input if other.updated_input is None else other.updated_input,
             fallback_notes=self.fallback_notes + other.fallback_notes,
+            skills={**other.skills, **self.skills},
         )

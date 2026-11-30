@@ -50,6 +50,7 @@ class HookResult:
             frontends that can change a call's input.
         fallback_notes: Context strings shown only on frontends that cannot
             apply `updated_input`.
+        skills: The note carrying each required skill's text, by skill key.
     """
 
     notes: list[str] = field(default_factory=list)
@@ -57,6 +58,7 @@ class HookResult:
     user_notes: list[UserFacingNote] = field(default_factory=list)
     updated_input: dict[str, Any] | None = None
     fallback_notes: list[str] = field(default_factory=list)
+    skills: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -136,9 +138,10 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
         if result is None:
             continue
         count(task_id, "plugins", f"{type(plugin).__name__}:{hook_name}")
-        if result.notes or result.user_notes or result.block or result.updated_input:
+        if result.notes or result.user_notes or result.block or result.updated_input or result.skills:
             plugin_logger.info("Produced a hook result")
-        merged.notes.extend(note for note in result.notes if note.strip())
+        merged.notes.extend(note for note in [*result.notes, *result.skills.values()] if note.strip())
+        merged.skills = {**result.skills, **merged.skills}
         merged.user_notes.extend(result.user_notes)
         merged.fallback_notes.extend(note for note in result.fallback_notes if note.strip())
         if result.updated_input is not None:

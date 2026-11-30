@@ -5,18 +5,17 @@ const BINARY: string = "__CLINE_HOOK_BINARY__";
 const BLOCK_EXIT_CODE = 2;
 const PATCH_FILE = /^\*\*\* (Add|Update|Delete) File: (.+)$/;
 const PATCH_MOVE = /^\*\*\* Move to: (.+)$/;
-const SKILL_NOTE_START = /^(?=(?:REMINDER: )?REQUIRED: the `)/m;
-const SKILL_NOTE_PREFIX = /^REMINDER: /;
-const SKILL_NOTE_ID = /^(?:REMINDER: )?REQUIRED: the `([^`]+)`/;
 
 interface HookOutcome {
   blocked: boolean;
   message: string;
 }
 
-interface InputUpdate {
-  updated_input: Record<string, unknown>;
+interface HookReply {
+  updated_input?: Record<string, unknown>;
   message?: string | null;
+  /** The note carrying each required skill's text, by skill key. */
+  skills?: Record<string, string>;
 }
 
 // The slice of opencode 2.x's plugin context (`@opencode/plugin`) this plugin uses.
@@ -94,11 +93,12 @@ function runHook(payload: Record<string, unknown>, cwd: string): Promise<HookOut
   });
 }
 
-function parseInputUpdate(output: string): InputUpdate | undefined {
+function parseReply(output: string): HookReply | undefined {
   if (!output.startsWith("{")) return undefined;
   try {
     const parsed = JSON.parse(output);
-    if (parsed && typeof parsed.updated_input === "object" && parsed.updated_input !== null) return parsed;
+    if (parsed && [parsed.updated_input, parsed.skills].some((field) => typeof field === "object" && field !== null))
+      return parsed;
   } catch {
     return undefined;
   }
@@ -242,32 +242,22 @@ async function setup(ctx: Context) {
     if (event.agent) agents.set(event.sessionID, event.agent);
     const inputs = inputsOf(event);
     const messages: string[] = [];
-    const skills = new Map<string, string[]>();
+    const skills = new Set<string>();
     for (const input of inputs) {
       const outcome = await hook(event.sessionID, {
         hook_event_name: "tool.execute.before",
         ...(await toolPayload(event, input)),
       });
       if (outcome.blocked) throw new Error(outcome.message);
-      const update = parseInputUpdate(outcome.message);
-      if (update && inputs.length === 1) event.input = update.updated_input;
-      const message = update ? update.message : outcome.message;
+      const reply = parseReply(outcome.message);
+      if (reply?.updated_input && inputs.length === 1) event.input = reply.updated_input;
       // Files of one patch can need the same skill, which is shown once.
-      for (const note of (message ?? "").split(SKILL_NOTE_START).map((part) => part.trim())) {
-        const id = note.match(SKILL_NOTE_ID)?.[1];
-        if (!id) {
-          if (note && !messages.includes(note)) messages.push(note);
-          continue;
-        }
-        // A note after the skill text is a separate note, so only the shared leading paragraphs are dropped.
-        const paragraphs = note.replace(SKILL_NOTE_PREFIX, "").split("\n\n");
-        const seen = skills.get(id);
-        if (!seen) skills.set(id, paragraphs);
-        let shared = 0;
-        while (seen && shared < seen.length && seen[shared] === paragraphs[shared]) shared++;
-        const rest = (seen ? paragraphs.slice(shared) : [note.replace(SKILL_NOTE_PREFIX, "")]).join("\n\n").trim();
-        if (rest && !messages.includes(rest)) messages.push(rest);
+      for (const [id, note] of Object.entries(reply?.skills ?? {})) {
+        if (!skills.has(id)) messages.push(note);
+        skills.add(id);
       }
+      const message = reply ? reply.message : outcome.message;
+      if (message && !messages.includes(message)) messages.push(message);
     }
     const input = record(event.input);
     if (event.tool === "subagent" && typeof input.agent === "string") {

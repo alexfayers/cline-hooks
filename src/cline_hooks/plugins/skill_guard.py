@@ -81,7 +81,7 @@ def _with_skill_text(keys: list[str], action: str) -> HookResult:
     if not all(files.values()):
         return HookResult(block=_block_message(keys, action))
     return HookResult(
-        notes=[f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items() if file]
+        skills={key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items() if file}
     )
 
 

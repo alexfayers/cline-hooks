@@ -1,15 +1,13 @@
-# ruff: file-ignore[print]
 """Kiro exit-code protocol."""
 
 from __future__ import annotations
 
 import json
-import sys
 from typing import TYPE_CHECKING, ClassVar, NoReturn
 
 from cline_hooks.core.frontend import EXACT_MATCH, frontend
 from cline_hooks.core.payload import StandardPayloadProtocol, ToolParams
-from cline_hooks.core.protocol import HookRegistration
+from cline_hooks.core.protocol import HookRegistration, exit_allow, exit_block
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 from cline_hooks.frontends.kiro.install import KiroInstaller, home_dir
 from cline_hooks.frontends.kiro.models import (
@@ -82,14 +80,11 @@ class KiroProtocol(StandardPayloadProtocol):
 
     def allow(self, message: str | None = None, *, system_message: str | None = None) -> NoReturn:
         """Allow via exit 0, context on stdout."""
-        if message is not None:
-            print(message, end="")
-        sys.exit(0)
+        exit_allow(message)
 
     def block(self, message: str) -> NoReturn:
         """Block via exit 2, error on stderr."""
-        print(message, end="", file=sys.stderr)
-        sys.exit(2)
+        exit_block(message)
 
     def feedback(self, message: str) -> NoReturn:
         """Continue via exit 0, Stop's decision JSON with message as reason.
@@ -98,5 +93,4 @@ class KiroProtocol(StandardPayloadProtocol):
         kiro.dev/docs/cli/hooks/#stop); it isn't attached to a tool call, so
         the default exit-2 feedback would be a no-op.
         """
-        print(json.dumps({"decision": "block", "reason": message}), end="")
-        sys.exit(0)
+        exit_allow(json.dumps({"decision": "block", "reason": message}))

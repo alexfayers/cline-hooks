@@ -762,6 +762,12 @@ class TestPiNormalisation:
         assert hook.preToolUse is not None
         assert hook.preToolUse.toolName == "spawn_agent"
 
+    def test_tools_fork_maps_to_spawn_agent(self) -> None:
+        hook = _parse("pi", "tools/DelegateAgent", PiProtocol, overrides={"tool_name": "fork"})
+        assert isinstance(hook, HookInputPreToolUse)
+        assert hook.preToolUse is not None
+        assert hook.preToolUse.toolName == "spawn_agent"
+
     def test_tools_mcp_splits_adapter_direct_tool_name(self) -> None:
         hook = _parse("pi", "tools/Mcp", PiProtocol)
         assert hook.model_dump() == {

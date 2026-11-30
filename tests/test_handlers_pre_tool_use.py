@@ -699,16 +699,17 @@ class TestRequiredSkillGuardIntegration:
             _make_hook("execute_command", {"command": 'git commit -m "first line\nsecond line"'})
         )
         assert blocked.disposition is Disposition.BLOCK
-        assert "git skill text" not in (blocked.message or "")
+        assert "git skill text" not in "".join(blocked.skills.values())
         retry = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
         assert retry.disposition is Disposition.ALLOW
+        assert "git skill text" in "".join(retry.skills.values())
         assert "git skill text" in (retry.message or "")
 
     def test_skill_text_is_not_repeated_for_a_call_that_ran_and_failed(self, pi_git_skill: None) -> None:
         first = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
-        assert "git skill text" in (first.message or "")
+        assert "git skill text" in "".join(first.skills.values())
         retry = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
-        assert "git skill text" not in (retry.message or "")
+        assert "git skill text" not in "".join(retry.skills.values())
 
 
 class TestAttemptCompletionTaskProgressGuard:
@@ -972,17 +973,17 @@ class TestOpencodeBufferedNotes:
 
     def test_skill_text_comes_again_when_a_later_input_of_the_call_is_blocked(self) -> None:
         first = self._pre("git commit -m x")
-        assert "git skill text" in (first.message or "")
+        assert "git skill text" in "".join(first.skills.values())
         assert self._pre('git commit -m "first line\nsecond line"').disposition is Disposition.BLOCK
-        assert "git skill text" in (self._pre("git commit -m x").message or "")
+        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
 
     def test_skill_text_comes_again_when_the_tool_failed_before_showing_it(self) -> None:
-        assert "git skill text" in (self._pre("git commit -m x").message or "")
+        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
         self._post("git commit -m x", notes_delivered=False, success=False)
-        assert "git skill text" in (self._pre("git commit -m x").message or "")
+        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
 
     @pytest.mark.parametrize("success", [True, False])
     def test_skill_text_is_not_repeated_once_the_notes_were_shown(self, success: bool) -> None:
-        assert "git skill text" in (self._pre("git commit -m x").message or "")
+        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
         self._post("git commit -m x", notes_delivered=True, success=success)
-        assert "git skill text" not in (self._pre("git commit -m x").message or "")
+        assert "git skill text" not in "".join(self._pre("git commit -m x").skills.values())
