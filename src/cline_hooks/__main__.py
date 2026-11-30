@@ -1,6 +1,6 @@
 """The `cline-hook` command, which runs `serve` and served hook events before it imports the hook code.
 
-With `CLINE_HOOKS_SERVER=1` on Linux, a hook event goes to the hook server, which this command spawns where none
+With the `server` setting on Linux, a hook event goes to the hook server, which this command spawns where none
 runs. Any event the server did not start runs in this process, as it does with the switch off.
 """
 
@@ -9,14 +9,31 @@ from __future__ import annotations
 import io
 import os
 import sys
+import tomllib
 from typing import NoReturn
 
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 # Matches `_MAX_PAYLOAD_CHARS` in `_main`, which a served event must not import.
 _MAX_PAYLOAD_CHARS = 16 * 1024 * 1024
 
 
+def _is_true(value: object) -> bool:
+    """Return whether ``value`` is one of the true values the `server` setting accepts."""
+    return str(value).strip().lower() in _TRUE_VALUES
+
+
 def _server_enabled() -> bool:
-    return os.environ.get("CLINE_HOOKS_SERVER") == "1" and sys.platform.startswith("linux")
+    """Return whether events go to the server: the environment, else `server = true` in `config.toml`."""
+    if not sys.platform.startswith("linux"):
+        return False
+    if switch := os.environ.get("CLINE_HOOKS_SERVER"):
+        return _is_true(switch)
+    from cline_hooks.state.config_file import config_file  # ruff: ignore[import-outside-top-level]
+
+    try:
+        return _is_true(tomllib.loads(config_file().read_text(encoding="utf-8")).get("server"))
+    except (OSError, ValueError):
+        return False
 
 
 def _serve_event() -> None:

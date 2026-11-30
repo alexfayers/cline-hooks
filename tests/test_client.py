@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from cline_hooks.state.config_file import config_file
 from cline_hooks.state.tool_paths import tool_dir
 from tests.test_server import FIXTURES_DIR, Server, wait_for
 
@@ -204,3 +205,16 @@ def test_a_deleted_working_directory_runs_the_event_in_process(client: Client, t
     expected = run("0")
 
     assert _outcome(run("1")) == _outcome(expected)
+
+
+def test_the_server_setting_in_the_config_file_sends_the_event_to_the_server(
+    client: Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LLM_PROMPTS_HOME", client.env["LLM_PROMPTS_HOME"])
+    config = config_file()
+    config.parent.mkdir(parents=True)
+    config.write_text("server = true\n", encoding="utf-8")
+
+    client.hook(_stdin("Stop"), tmp_path, CLINE_HOOKS_SERVER="", CLINE_HOOKS_DATA_DIR=str(tmp_path / "served"))
+
+    assert client.socket_path.exists()
