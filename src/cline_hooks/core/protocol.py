@@ -55,6 +55,9 @@ class HookRegistration:
     matcher: str | None = None
 
 
+BLOCK_EXIT_CODE = 2
+
+
 class Protocol(ABC):
     """Abstract per-frontend detection, parsing, and output protocol."""
 
@@ -167,6 +170,37 @@ class Protocol(ABC):
         context = "\n\n".join(part for part in (message, fallback_message) if part)
         self.allow(context or None, system_message=system_message)
 
+    def allow_with_skills(
+        self,
+        skills: Mapping[str, str],
+        message: str | None = None,
+        *,
+        updated_input: Mapping[str, Any] | None = None,
+        system_message: str | None = None,
+    ) -> NoReturn:
+        """Allow the operation, sending each required skill's note apart from `message`.
+
+        Called only where `separates_skills` is True.
+
+        Args:
+            skills: The note carrying each required skill's text, by skill key.
+            message: Context shown on every frontend, without the skill notes.
+            updated_input: The tool's complete input as it should run, if it changes.
+            system_message: Message surfaced directly to the user, where supported.
+
+        Raises:
+            NotImplementedError: This protocol shows the skill notes among the other notes.
+        """
+        raise NotImplementedError
+
+    def separates_skills(self) -> bool:
+        """Whether this protocol sends each required skill's note apart from the other notes.
+
+        Returns:
+            False by default; overridden by protocols that implement `allow_with_skills`.
+        """
+        return False
+
     def supports_updated_input(self) -> bool:
         """Whether this protocol can change a tool call's input.
 
@@ -212,7 +246,7 @@ def exit_allow(message: str | None = None) -> NoReturn:
 def exit_block(message: str) -> NoReturn:
     """Block via exit 2, error on stderr."""
     print(message, end="", file=sys.stderr)  # ruff: ignore[print]
-    sys.exit(2)
+    sys.exit(BLOCK_EXIT_CODE)
 
 
 def set_protocol(protocol: Protocol) -> None:

@@ -75,6 +75,7 @@ class PiProtocol(StandardPayloadProtocol):
         "write": CanonicalTool.WRITE,
         "Agent": CanonicalTool.SPAWN_AGENT,
         "SubagentWorkflow": CanonicalTool.SPAWN_AGENT,
+        "fork": CanonicalTool.SPAWN_AGENT,
         "plan_mode_complete": CanonicalTool.PLAN_MODE_RESPOND,
         "fetch_content": CanonicalTool.WEB_FETCH,
         "get_search_content": CanonicalTool.WEB_FETCH,

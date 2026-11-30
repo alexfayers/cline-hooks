@@ -26,11 +26,7 @@ def allow(
         system_message: Optional message surfaced directly to the user on
             frontends that support a user channel.
     """
-    if message is not None:
-        message = f"{prefix}: {message}" if prefix else message
-        logger.warning("Reminding: %s", message)
-
-    get_protocol().allow(message, system_message=system_message)
+    get_protocol().allow(_reminder(message, prefix), system_message=system_message)
 
 
 def allow_with_input(
@@ -51,14 +47,23 @@ def allow_with_input(
         system_message: Optional message surfaced directly to the user on
             frontends that support a user channel.
     """
-    if message is not None:
-        message = f"{prefix}: {message}" if prefix else message
-        logger.warning("Reminding: %s", message)
-
     logger.info("Updating input keys: %s", sorted(updated_input))
     get_protocol().allow_with_input(
-        updated_input, message, fallback_message=fallback_message, system_message=system_message
+        updated_input, _reminder(message, prefix), fallback_message=fallback_message, system_message=system_message
     )
+
+
+def _reminder(message: str | None, prefix: str) -> str | None:
+    """Return `message` with its label, logging it.
+
+    Returns:
+        The labelled message, or None where there is no message.
+    """
+    if message is None:
+        return None
+    message = f"{prefix}: {message}" if prefix else message
+    logger.warning("Reminding: %s", message)
+    return message
 
 
 def block(message: str, *, task_id: str | None = None, tool_name: str | None = None) -> NoReturn:
@@ -93,6 +98,15 @@ def emit(outcome: Outcome) -> NoReturn:
         block(outcome.message or "")
     elif outcome.disposition is Disposition.FEEDBACK:
         feedback(outcome.message or "")
+    elif outcome.skills and get_protocol().separates_skills():
+        logger.info("Adding skills: %s", sorted(outcome.skills))
+        notes = [note for note in outcome.notes if note not in outcome.skills.values()]
+        get_protocol().allow_with_skills(
+            outcome.skills,
+            _reminder("\n\n".join(notes) or None, outcome.label),
+            updated_input=outcome.updated_input,
+            system_message=outcome.user_message or None,
+        )
     elif outcome.updated_input is not None:
         allow_with_input(
             outcome.updated_input,

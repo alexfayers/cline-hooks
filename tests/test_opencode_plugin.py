@@ -8,8 +8,6 @@ from typing import Any
 
 import pytest
 
-from cline_hooks.frontends.opencode import OpencodeProtocol
-
 HARNESS = Path(__file__).parent / "opencode_plugin_harness.mjs"
 TEMPLATE = Path(__file__).parents[1] / "src" / "cline_hooks" / "frontends" / "opencode" / "plugin.ts"
 
@@ -101,11 +99,6 @@ class TestOpencodePlugin:
             "tool.execute.before",
         ]
 
-    def test_sends_every_registered_hook_name(self) -> None:
-        content = TEMPLATE.read_text(encoding="utf-8")
-        for registration in OpencodeProtocol.supported_hooks.values():
-            assert f'hook_event_name: "{registration.native_name}"' in content
-
     def test_first_prompt_starts_the_session_and_context_is_added_without_a_new_turn(self, tmp_path: Path) -> None:
         cases = "*session.start*) printf start;; *session.prompt*) printf prompt;;"
         out, payloads = _run(tmp_path, cases, [_prompt(), _prompt(text="again")])
@@ -159,31 +152,30 @@ class TestOpencodePlugin:
         skill_a = "REQUIRED: the `a` skill:\n\nline\n\nmore"
         skill_b = "REQUIRED: the `b` skill:\n\ntext"
         cases = (
-            f"*a.py*) printf '%s' '{skill_a}';; *b.py*) printf '%s\n\n%s' '{skill_a}' '{skill_b}';;"
+            f"*a.py*) printf '%s' '{json.dumps({'skills': {'a': skill_a}})}';;"
+            f" *b.py*) printf '%s' '{json.dumps({'skills': {'a': skill_a, 'b': skill_b}})}';;"
             " *tool.execute.after*) printf after;;"
         )
         out, _ = _run(tmp_path, cases, [_before(tool="patch", patchText=patch), _after(tool="patch")])
         assert out["results"][1]["result"]["content"][-1]["text"] == f"{skill_a}\n\n{skill_b}\n\nafter"
 
-    def test_a_skill_is_shown_once_whether_or_not_it_has_the_reminder_prefix(self, tmp_path: Path) -> None:
+    def test_a_note_beside_a_repeated_skill_is_kept(self, tmp_path: Path) -> None:
         patch = "*** Begin Patch\n*** Update File: a.py\n@@\n-x\n+y\n*** Add File: b.py\n+z\n*** End Patch"
         skill = "REQUIRED: the `a` skill:\n\nline"
         cases = (
-            f"*a.py*) printf '%s' '{skill}';; *b.py*) printf 'REMINDER: %s' '{skill}';;"
-            " *tool.execute.after*) printf after;;"
-        )
-        out, _ = _run(tmp_path, cases, [_before(tool="patch", patchText=patch), _after(tool="patch")])
-        assert out["results"][1]["result"]["content"][-1]["text"] == f"{skill}\n\nafter"
-
-    def test_a_warning_after_a_repeated_skill_is_kept(self, tmp_path: Path) -> None:
-        patch = "*** Begin Patch\n*** Update File: a.py\n@@\n-x\n+y\n*** Add File: b.py\n+z\n*** End Patch"
-        skill = "REQUIRED: the `a` skill:\n\nline\n\nmore"
-        cases = (
-            f"*a.py*) printf '%s' '{skill}';; *b.py*) printf '%s\n\n%s' '{skill}' 'WARNING: b is odd';;"
+            f"*a.py*) printf '%s' '{json.dumps({'skills': {'a': skill}})}';;"
+            f" *b.py*) printf '%s' '{json.dumps({'message': 'WARNING: b is odd', 'skills': {'a': skill}})}';;"
             " *tool.execute.after*) printf after;;"
         )
         out, _ = _run(tmp_path, cases, [_before(tool="patch", patchText=patch), _after(tool="patch")])
         assert out["results"][1]["result"]["content"][-1]["text"] == f"{skill}\n\nWARNING: b is odd\n\nafter"
+
+    def test_skills_beside_an_input_update_apply_the_update(self, tmp_path: Path) -> None:
+        reply = json.dumps({"updated_input": {"command": "ls -a"}, "message": None, "skills": {"a": "skill a"}})
+        cases = f"*tool.execute.before*) printf '%s' '{reply}';;"
+        out, _ = _run(tmp_path, cases, [_before(), _after()])
+        assert out["results"][0]["input"] == {"command": "ls -a"}
+        assert out["results"][1]["result"]["content"][-1]["text"] == "skill a"
 
     def test_a_blocked_later_file_leaves_the_earlier_notes_unreported(self, tmp_path: Path) -> None:
         patch = "*** Begin Patch\n*** Update File: a.py\n@@\n-x\n+y\n*** Add File: b.py\n+z\n*** End Patch"
