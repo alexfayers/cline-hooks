@@ -49,6 +49,14 @@ class Server:
         }
 
     @property
+    def state_socket_path(self) -> Path:
+        return self.home / "llm-prompts" / "cline-hooks" / "state" / "run" / "hook.sock"
+
+    @property
+    def old_socket_path(self) -> Path:
+        return self.home / ".cache" / "cline-hooks" / "run" / "hook.sock"
+
+    @property
     def socket_path(self) -> Path:
         return self.runtime / "cline-hooks" / "hook.sock"
 
@@ -124,8 +132,8 @@ def request(
 
 
 @pytest.fixture
-def server(tmp_path: Path) -> Iterator[Server]:
-    running = Server(tmp_path)
+def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Server]:
+    running = Server(tmp_path_factory.mktemp("s"))
     yield running
     running.stop()
 
@@ -245,7 +253,7 @@ def test_a_missing_cwd_is_allowed(server: Server, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("problem", ["symlink", "mode", "long path"])
-def test_a_runtime_folder_that_fails_the_check_falls_back_to_the_cache(server: Server, problem: str) -> None:
+def test_a_runtime_folder_that_fails_the_check_falls_back_to_the_state_folder(server: Server, problem: str) -> None:
     if problem == "symlink":
         (server.root / "elsewhere").mkdir(mode=0o700)
         (server.runtime / "cline-hooks").symlink_to(server.root / "elsewhere")
@@ -256,9 +264,21 @@ def test_a_runtime_folder_that_fails_the_check_falls_back_to_the_cache(server: S
         server.runtime /= "x" * 100
         server.runtime.mkdir(mode=0o700)
 
-    server.start(server.home / ".cache" / "cline-hooks" / "run" / "hook.sock")
+    server.start(server.state_socket_path)
 
     assert not server.socket_path.exists()
+    assert not server.old_socket_path.exists()
+
+
+def test_the_old_cache_folder_serves_where_the_state_folder_fails(server: Server) -> None:
+    (server.runtime / "cline-hooks").mkdir(mode=0o755)
+    (server.runtime / "cline-hooks").chmod(0o755)
+    (server.home / "llm-prompts" / "cline-hooks").mkdir(parents=True)
+    (server.home / "llm-prompts" / "cline-hooks" / "state").write_text("not a folder", encoding="utf-8")
+
+    server.start(server.old_socket_path)
+
+    assert not server.state_socket_path.exists()
 
 
 def test_each_request_runs_in_its_own_cwd_and_env(server: Server, tmp_path: Path) -> None:
@@ -355,7 +375,8 @@ def test_a_folder_owned_by_another_user_is_refused(server: Server) -> None:
 
     assert result.returncode == 1
     assert not server.socket_path.exists()
-    assert not (server.home / ".cache" / "cline-hooks" / "run" / "hook.sock").exists()
+    assert not server.state_socket_path.exists()
+    assert not server.old_socket_path.exists()
 
 
 def test_the_server_binds_before_it_imports_the_hook_code(server: Server, tmp_path: Path) -> None:

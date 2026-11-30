@@ -21,4 +21,4 @@
 - `install` uses the user-wide `cline-hook`, never one in a virtual environment.
 - `plugins` exits 1 and names each plugin that failed to load on stderr. `--disable` and `--enable` match plugin names case-insensitively. `--enable` also removes the entry of a disabled plugin that is no longer installed.
 - `unlock` drops the session's file and working tree locks, or only the lock on the path you give.
-- `serve` starts the Linux hook server. It listens on `hook.sock` in `$XDG_RUNTIME_DIR/cline-hooks`, else `~/.cache/cline-hooks/run`, and runs each request in a forked child. One server runs per user. It stops after `_IDLE_EXIT_SECONDS` idle (`src/cline_hooks/server.py`) or when newer code is installed. `CLINE_HOOKS_SERVER=1` starts it on demand.
+- `serve` starts the Linux hook server. It listens on `hook.sock` in `$XDG_RUNTIME_DIR/cline-hooks`, else `run` in the cline-hooks state folder, else the old `~/.cache/cline-hooks/run`, and runs each request in a forked child. One server runs per user. It stops after `_IDLE_EXIT_SECONDS` idle (`src/cline_hooks/server.py`) or when newer code is installed. `CLINE_HOOKS_SERVER=1` starts it on demand.

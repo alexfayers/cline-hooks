@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from cline_hooks.state.tool_paths import tool_dir
 from tests.test_server import FIXTURES_DIR, Server, wait_for
 
 if TYPE_CHECKING:
@@ -64,6 +65,17 @@ def test_an_event_spawns_the_server_and_answers_as_in_process(client: Client, tm
 
     assert _outcome(served) == _outcome(expected)
     assert client.socket_path.exists()
+
+
+def test_a_spawned_server_binds_in_the_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
+    env = {**client.env, "LLM_PROMPTS_HOME": str(tmp_path / "h")}
+    del env["XDG_RUNTIME_DIR"]
+    try:
+        client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME=env["LLM_PROMPTS_HOME"])
+
+        assert (tool_dir("cline-hooks", "state", tmp_path / "h") / "run" / "hook.sock").exists()
+    finally:
+        subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
 
 def test_a_served_event_never_imports_the_hook_code(client: Client, tmp_path: Path) -> None:
