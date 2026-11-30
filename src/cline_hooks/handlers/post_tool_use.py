@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import TYPE_CHECKING, Any
 
 from cline_hooks.core.outcome import Outcome
@@ -8,6 +9,7 @@ from cline_hooks.core.parameters import McpToolUse
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
 from cline_hooks.core.registry import TOOL_HANDLERS, hook_handler
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
+from cline_hooks.handlers.changed_paths import changed_paths
 from cline_hooks.handlers.pre_tool_use import notify_tool_allowed
 from cline_hooks.plugins.research import record_research_use
 
@@ -60,6 +62,8 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
     logger.info("Called %s", tool_name)
 
     plugins = load_plugins()
+    cwd = hook.workspaceRoots[0] if hook.workspaceRoots else os.getcwd()  # ruff: ignore[os-getcwd]
+    changed = changed_paths(hook.postToolUse, cwd)
 
     if hook.postToolUse.frontend_kwargs().get("notes_delivered"):
         notify_tool_allowed(plugins, hook, hook.postToolUse)
@@ -73,6 +77,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
             tool_name=tool_name,
             parameters=parameters,
             tool_result=hook.postToolUse.result,
+            changed_paths=changed,
             workspace_roots=hook.workspaceRoots,
             agent_type=hook.agentType,
             agent_id=hook.agentId,
@@ -91,6 +96,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
         tool_name=tool_name,
         parameters=parameters,
         mcp_tool_name=mcp_tool_name,
+        changed_paths=changed,
         workspace_roots=hook.workspaceRoots,
         agent_type=hook.agentType,
         agent_id=hook.agentId,
@@ -109,6 +115,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
         transcript_path=hook.transcriptPath,
         success=hook.postToolUse.success,
         tool_result=hook.postToolUse.result,
+        changed_paths=changed,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
         **hook.postToolUse.frontend_kwargs(),

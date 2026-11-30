@@ -14,7 +14,13 @@ from cline_hooks.core.parameters import FileEditParameters, parameters_for
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook, PluginScope
-from cline_hooks.handlers.commands import ParsedCommand, extract_commands, is_read_only_git, parse_command
+from cline_hooks.handlers.commands import (
+    extract_commands,
+    is_read_only_git,
+    parse_command,
+    resolve_target,
+    written_paths,
+)
 from cline_hooks.handlers.search_scope import effective_cwd
 from cline_hooks.state.jsonfile import updated_json
 from cline_hooks.state.paths import get_data_dir
@@ -41,13 +47,6 @@ class _Lock(TypedDict):
 
 def _base(workspace_roots: list[str]) -> str:
     return workspace_roots[0] if workspace_roots else os.getcwd()  # ruff: ignore[os-getcwd]
-
-
-def _resolve(path: str, base: str) -> str | None:
-    """Return the absolute path, or None where a shell variable or substitution makes it unknown."""
-    if any(marker in path + base for marker in "$`"):
-        return None
-    return str(Path(base, Path(path).expanduser()))
 
 
 def _git_dir_of(path: str) -> str | None:
@@ -120,7 +119,7 @@ def _git_target(words: list[str], base: str) -> tuple[str | None, str | None]:
     remaining = iter(words)
     for word in remaining:
         if word == "-C":
-            directory = directory and _resolve(next(remaining, ""), directory)
+            directory = directory and resolve_target(next(remaining, ""), directory)
         elif word == "-c":
             next(remaining, None)
         elif not word.startswith("-"):
@@ -128,18 +127,11 @@ def _git_target(words: list[str], base: str) -> tuple[str | None, str | None]:
     return None, directory
 
 
-def _written_files(command: ParsedCommand, base: str) -> list[str | None]:
-    files = list(command.redirect_outputs)
-    if command.name == "sed" and any(flag == "-i" or flag.startswith(("-i", "--in-place")) for flag in command.flags):
-        files += command.args[1:]
-    return [_resolve(file, base) for file in files]
-
-
 def _pre_tool_use(kwargs: PreToolUseKwargs) -> HookResult | None:
     if kwargs.tool_name not in FILE_EDIT_TOOLS:
         return None
     path = cast("FileEditParameters", parameters_for(kwargs.tool_name, kwargs.parameters)).path
-    message = path and _claim([_resolve(path, _base(kwargs.workspace_roots))], kwargs.task_id)
+    message = path and _claim([resolve_target(path, _base(kwargs.workspace_roots))], kwargs.task_id)
     return HookResult(block=message) if message else None
 
 
@@ -160,7 +152,7 @@ def _pre_shell(kwargs: PreShellKwargs) -> HookResult | None:
                 updated_input={**kwargs.parameters, "command": kwargs.command.replace(UNLOCK_COMMAND, flagged, 1)},
                 fallback_notes=[f"MUST run `{flagged} [path]` so the unlock names your session."],
             )
-        message = _claim(_written_files(command, base), kwargs.task_id)
+        message = _claim(written_paths(command, base), kwargs.task_id)
         if message is None and command.name == "git" and not is_read_only_git(command):
             subcommand, directory = _git_target(command.words, base)
             if subcommand is not None and subcommand not in TREE_NEUTRAL_GIT:

@@ -150,6 +150,7 @@ class TestClaudeCodeNormalisation:
                 "success": True,
                 "executionTimeMs": 0,
                 "result": None,
+                "changedPaths": [],
             },
         }
 
@@ -302,6 +303,7 @@ class TestKiroNormalisation:
                 "success": True,
                 "executionTimeMs": 0,
                 "result": "file1\nfile2",
+                "changedPaths": [],
             },
         }
 
@@ -446,6 +448,7 @@ class TestAntigravityNormalisation:
                 "success": True,
                 "executionTimeMs": 0,
                 "result": None,
+                "changedPaths": [],
             },
         }
 
@@ -465,6 +468,7 @@ class TestAntigravityNormalisation:
                 "success": False,
                 "executionTimeMs": 0,
                 "result": "exit status 1",
+                "changedPaths": [],
             },
         }
 
@@ -611,6 +615,7 @@ class TestPiNormalisation:
                 "success": True,
                 "executionTimeMs": 0,
                 "result": "file1\nfile2",
+                "changedPaths": [],
             },
         }
 
