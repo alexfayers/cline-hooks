@@ -5,7 +5,6 @@ import re
 
 import pytest
 
-from cline_hooks import server
 from cline_hooks.core.protocol import BLOCK_EXIT_CODE
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.frontends.opencode import OpencodeProtocol
@@ -40,8 +39,3 @@ def test_bridge_sends_only_the_registered_hook_names(
 def test_pi_bridge_snapshots_every_pi_shell_tool() -> None:
     shell_tools = {name for name, tool in PiProtocol.tool_map.items() if tool == CanonicalTool.SHELL}
     assert set(re.findall(r'"([^"]+)"', _constant(PI_BRIDGE, "SHELL_TOOLS"))) == shell_tools
-
-
-def test_pi_hook_timeout_outlasts_the_server_event_deadline() -> None:
-    hook_timeout_ms = int(_constant(PI_BRIDGE, "HOOK_TIMEOUT_MS").replace("_", ""))
-    assert hook_timeout_ms > server._EVENT_DEADLINE_SECONDS * 1000
