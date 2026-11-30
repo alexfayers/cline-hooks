@@ -1,4 +1,4 @@
-"""The place of the cline-hooks config file."""
+"""The place of the cline-hooks config file, and the environment variable of each setting."""
 
 from __future__ import annotations
 
@@ -8,6 +8,13 @@ from cline_hooks.state.tool_paths import tool_dir
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+ENV_PREFIX = "CLINE_HOOKS_"
+
+
+def env_name(setting: str) -> str:
+    """Return the environment variable of ``setting``."""
+    return f"{ENV_PREFIX}{setting.upper()}"
 
 
 def config_file() -> Path:

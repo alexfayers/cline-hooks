@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from functools import cache
 import logging
-import os
 from pathlib import Path
 
 from platformdirs import user_data_dir
@@ -45,8 +44,9 @@ def _state_dir() -> Path:
 
 @cache
 def get_data_dir() -> Path:
-    """Return the data directory for cline-hooks state files: `$CLINE_HOOKS_DATA_DIR`, else under the XDG state home."""
-    override = os.environ.get("CLINE_HOOKS_DATA_DIR")
-    data_dir = Path(override) if override else _state_dir()
+    """Return the data directory for cline-hooks state files: the `data_dir` setting, else under the XDG state home."""
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
+
+    data_dir = load_settings().data_dir or _state_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     return data_dir

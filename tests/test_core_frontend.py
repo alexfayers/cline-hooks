@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
@@ -17,6 +17,9 @@ from cline_hooks.core.frontends import FRONTENDS, FRONTENDS_BY_NAME
 from cline_hooks.core.protocol import Protocol, RawPayload
 from cline_hooks.core.transcript import NULL_TRANSCRIPT, NullTranscriptReader
 from cline_hooks.core.vocabulary import CanonicalTool
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class _Bare(Protocol):
@@ -202,3 +205,14 @@ def test_select_protocol_imports_only_the_named_frontend(
     out = subprocess.run([sys.executable, "-c", _SELECT], capture_output=True, text=True, check=True)
     assert out.stdout.startswith("PiProtocol")
     assert ("cline_hooks.frontends.kiro" in out.stdout.split()) is imports_all
+
+
+def test_select_protocol_reads_the_frontend_setting_where_the_environment_names_none(
+    monkeypatch: pytest.MonkeyPatch, write_config: Callable[[str], None]
+) -> None:
+    from cline_hooks.core.frontend import select_protocol
+
+    monkeypatch.delenv("CLINE_HOOKS_FRONTEND", raising=False)
+    write_config('frontend = "pi"')
+
+    assert select_protocol(RawPayload(raw="{}", data={}, env={})).__name__ == "PiProtocol"
