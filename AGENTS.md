@@ -1,6 +1,7 @@
 # Agent instructions
 
 Rules for changing this repo. The README and `docs/` are for users.
+Rules shared by every repo, such as commits, PRs and Copilot review, are in [.github/AGENTS.shared.md](.github/AGENTS.shared.md).
 
 ## Build and test
 
@@ -19,18 +20,3 @@ Rules for changing this repo. The README and `docs/` are for users.
 ## Plugins
 
 - [docs/plugins.md](docs/plugins.md) gives the plugin API.
-
-## Commits
-
-- One line, conventional commits (`feat:`, `fix:`, `refactor:`, `docs:`, `style:`, `chore:`), no body.
-
-## Pull requests
-
-- `main` is protected and merges by squash or rebase only.
-- Title: `type: subject`. Body: bullets that say what changed and why, not how. No restating the diff and no filler.
-- List a PR that must merge first as a `Depends on <PR URL>` line. The `check-dependencies` check fails until it merges, and re-checks when that PR closes.
-
-## Copilot review
-
-- The files under `.github/instructions/` are copies from `alexfayers/llm-prompts-ci`. Edit them there. A CI check fails when a copy differs.
-- Copilot approvals do not count toward the review count a `min-reviews` label sets.
