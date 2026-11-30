@@ -100,12 +100,12 @@
 | src/cline\_hooks/state/finished.py                      |       24 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/jsonfile.py                      |       33 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/state/memory.py                        |       35 |        0 |        2 |        0 |    100% |           |
-| src/cline\_hooks/state/path\_migration.py               |       77 |       17 |       28 |        6 |     72% |53-63, 64-\>66, 67, 107, 109, 113-114, 150 |
+| src/cline\_hooks/state/path\_migration.py               |      112 |       10 |       40 |        3 |     91% |57, 59, 66-\>68, 100-101, 167-169, 186-188 |
 | src/cline\_hooks/state/paths.py                         |       27 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/retrospective.py                 |       29 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/state/skills.py                        |       94 |        1 |       28 |        1 |     98% |       150 |
 | src/cline\_hooks/state/store.py                         |       57 |        0 |       18 |        0 |    100% |           |
-| src/cline\_hooks/state/tool\_paths.py                   |       14 |        3 |        4 |        2 |     72% | 23-24, 34 |
+| src/cline\_hooks/state/tool\_paths.py                   |       15 |        4 |        4 |        2 |     68% | 23-25, 35 |
 | src/cline\_hooks/state/tool\_usage.py                   |       19 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       24 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
@@ -151,6 +151,7 @@
 | tests/test\_models.py                                   |      108 |        0 |        4 |        0 |    100% |           |
 | tests/test\_models\_kiro.py                             |      213 |        0 |        2 |        0 |    100% |           |
 | tests/test\_opencode\_plugin.py                         |      152 |        0 |        8 |        0 |    100% |           |
+| tests/test\_path\_migration.py                          |      168 |        0 |        8 |        0 |    100% |           |
 | tests/test\_pi\_extension.py                            |      142 |        0 |       10 |        0 |    100% |           |
 | tests/test\_plan.py                                     |       45 |        0 |        0 |        0 |    100% |           |
 | tests/test\_plugin.py                                   |      177 |        0 |        0 |        0 |    100% |           |
@@ -191,7 +192,7 @@
 | tests/test\_uninstall.py                                |       54 |        0 |        0 |        0 |    100% |           |
 | tests/test\_user\_install.py                            |       53 |        0 |        4 |        0 |    100% |           |
 | tests/test\_workspace.py                                |       80 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                                               | **15461** |  **218** | **1934** |  **125** | **98%** |           |
+| **TOTAL**                                               | **15665** |  **212** | **1954** |  **122** | **98%** |           |
 
 
 ## Setup coverage badge
