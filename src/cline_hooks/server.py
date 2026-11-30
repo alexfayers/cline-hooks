@@ -24,14 +24,15 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from typing import Any, NoReturn
 
 from cline_hooks.state.tool_paths import tool_dir
 
 logger = logging.getLogger("hooks.server")
 
-V = 1
-MIN_V = 1
+V = 2
+MIN_V = 2
 ACK = b"A"
 RETRY = b"R"
 GO = b"G"
@@ -42,13 +43,11 @@ _MAX_SOCKET_PATH_BYTES = 107
 _LENGTH = struct.Struct(">I")
 _PEER_CREDENTIALS = struct.Struct("3i")
 _ENVELOPE_BYTES = 1024 * 1024
-# Matches Claude Code's 60s default hook timeout and sits above the client deadlines.
+# Matches Claude Code's 60s default hook timeout.
 _CHILD_DEADLINE_SECONDS = 60
 _IDLE_EXIT_SECONDS = 30 * 60
 _STALE_EXIT_CODE = 3
 _BACKLOG = 64
-# Below pi's 35s HOOK_TIMEOUT_MS and Claude Code's 60s default hook timeout.
-_EVENT_DEADLINE_SECONDS = 30
 _ACK_SECONDS = 5
 _CONNECT_SECONDS = 1
 _CONNECT_POLL_SECONDS = 0.02
@@ -62,6 +61,16 @@ _SPAWN_ENV_KEYS = (
     "LLM_PROMPTS_HOME",
     "XDG_DATA_HOME",
 )
+_served_agent_pid: list[int] = []
+
+
+def agent_pid() -> int:
+    """Return the pid of the agent that ran `cline-hook`: the client's parent in a served call, else this one's parent.
+
+    Returns:
+        The pid.
+    """
+    return _served_agent_pid[0] if _served_agent_pid else os.getppid()
 
 
 def socket_dir() -> Path | None:
@@ -179,6 +188,7 @@ def _read_request(conn: socket.socket, max_bytes: int) -> dict[str, Any] | None:
         and isinstance(request.get("env"), dict)
         and all(isinstance(key, str) and isinstance(value, str) for key, value in request["env"].items())
         and isinstance(request.get("stdin"), str)
+        and isinstance(request.get("ppid"), int)
     )
     return request if valid else None
 
@@ -212,12 +222,15 @@ def _run_request(request: dict[str, Any]) -> int:
 
     sys.stdin = io.StringIO(request["stdin"])
     logging.root.handlers.clear()
-    _main._configure_logging()  # ruff: ignore[private-member-access]
     try:
+        _main._configure_logging()  # ruff: ignore[private-member-access]
         _main._limit_resources()  # ruff: ignore[private-member-access]
         _main._run_hook()  # ruff: ignore[private-member-access]
     except SystemExit as error:
         return _exit_code(error)
+    except BaseException:  # ruff: ignore[blind-except]
+        traceback.print_exc()
+        return 1
     return 0
 
 
@@ -246,6 +259,7 @@ def _answer(conn: socket.socket, server: _Server) -> int:
         return 0
     os.environ.clear()
     os.environ.update(request["env"])
+    _served_agent_pid.append(request["ppid"])
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         os.dup2(out.fileno(), 1)
         os.dup2(err.fileno(), 2)
@@ -615,7 +629,13 @@ def _send(directory: Path, stdin: str) -> tuple[int, str, str]:
         _RetryError: The server answered `retry`.
     """
     try:
-        body = json.dumps({"v": V, "cwd": str(Path.cwd()), "env": dict(os.environ), "stdin": stdin}).encode()
+        body = json.dumps({
+            "v": V,
+            "cwd": str(Path.cwd()),
+            "env": dict(os.environ),
+            "stdin": stdin,
+            "ppid": os.getppid(),
+        }).encode()
     except OSError as error:
         raise _NotStartedError from error
     with _start(directory) as conn:
@@ -634,7 +654,7 @@ def _send(directory: Path, stdin: str) -> tuple[int, str, str]:
             raise _RetryError
         if first != ACK:
             raise _NotStartedError
-        conn.settimeout(_EVENT_DEADLINE_SECONDS)
+        conn.settimeout(None)
         return _read_reply(conn)
 
 

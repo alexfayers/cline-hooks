@@ -21,6 +21,7 @@ from cline_hooks.handlers.commands import (
     written_paths,
 )
 from cline_hooks.handlers.search_scope import effective_cwd
+from cline_hooks.server import agent_pid
 from cline_hooks.state.jsonfile import updated_json
 from cline_hooks.state.paths import get_data_dir
 
@@ -78,7 +79,7 @@ def _claim(paths: list[str | None], session: str, *, tree: bool = False) -> str 
     """Return a block message if another session holds a conflicting lock, else take the session's lock."""
     now = _clock()
     spec = get_protocol().frontend_spec
-    pid = os.getppid() if spec is not None and spec.name in {"pi", "claude-code"} else None
+    pid = agent_pid() if spec is not None and spec.name in {"pi", "claude-code"} else None
     for path in paths:
         if path is None or (git_dir := _git_dir_of(path)) is None or (tree and not Path(path).is_dir()):
             continue
