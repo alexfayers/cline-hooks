@@ -18,6 +18,7 @@ from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, ge
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.transcript import TranscriptReader
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.state.config_file import config_file
 from cline_hooks.state.paths import get_data_dir
 import cline_hooks.state.store as state_store_module
 
@@ -206,6 +207,12 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
 
 
 @pytest.fixture(autouse=True)
+def isolate_shared_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Point the shared root, and so `config.toml`, at a throwaway folder."""
+    monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path / "llm-prompts"))
+
+
+@pytest.fixture(autouse=True)
 def no_cline_hook_on_path(mocker: MockerFixture) -> None:
     """Keep install tests from finding a real cline-hook on the PATH."""
     mocker.patch("cline_hooks.core.install.resolve_user_binary", return_value=None)
@@ -315,3 +322,15 @@ def fake_filesystem(mocker: MockerFixture) -> FakeFilesystem:
     mocker.patch("os.scandir", side_effect=filesystem.scandir)
     mocker.patch.object(Path, "read_text", autospec=True, side_effect=filesystem.read_text)
     return filesystem
+
+
+@pytest.fixture
+def write_config() -> Callable[[str], None]:
+    """Return a function that writes `config.toml` under the throwaway shared root."""
+
+    def write(text: str) -> None:
+        path = config_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    return write
