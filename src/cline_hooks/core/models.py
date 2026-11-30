@@ -105,6 +105,7 @@ class PostToolUseFields(HookFields):
     success: bool
     executionTimeMs: int = 0
     result: str | None = None
+    changedPaths: list[str] = Field(default_factory=list)
 
 
 class TaskStartFields(HookFields):

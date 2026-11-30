@@ -72,6 +72,7 @@ class TrackToolUseKwargs(HookKwargs):
     workspace_roots: list[str] = Field(default_factory=list)
     agent_type: str = ""
     agent_id: str | None = None
+    changed_paths: list[str] = Field(default_factory=list)
 
 
 class ToolFailedKwargs(HookKwargs):
@@ -83,3 +84,4 @@ class ToolFailedKwargs(HookKwargs):
     workspace_roots: list[str] = Field(default_factory=list)
     agent_type: str = ""
     agent_id: str | None = None
+    changed_paths: list[str] = Field(default_factory=list)

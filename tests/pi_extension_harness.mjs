@@ -1,12 +1,14 @@
 // Drives the cline-hooks pi bridge extension against a fake pi.
 // Usage: node pi_extension_harness.mjs <extension.ts> <tool-input.json> [steps.json]
 // Runs one tool_call then its tool_result; then a session_start and a session_compact; prints { queued, notified, input, blocked, content, structuredContent } as JSON.
+import { execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 // With steps.json (a list of { event, payload }), it instead fires those events in order and prints { queued, results } with each handler's return value.
 // A step may set `defer` (do not wait for the handler until a later { join: true } step), `writeFile` (create that file, releasing a hook that waits for it)
-// or `session` ({ leafId, entries }: the session leaf and projected entries later events see).
+// `session` ({ leafId, entries }: the session leaf and projected entries later events see) or `shell` (a command run in the cwd).
+// HARNESS_CWD sets the cwd the handlers see.
 const [script, inputFile, stepsFile] = process.argv.slice(2)
 const handlers = {}
 const queued = []
@@ -14,7 +16,7 @@ const notified = []
 let session = { leafId: null, entries: [] }
 const pi = { on: (event, handler) => (handlers[event] = handler), sendMessage: (message) => queued.push(message.content) }
 const ctx = {
-  cwd: '/work/project',
+  cwd: process.env.HARNESS_CWD ?? '/work/project',
   ui: { notify: (message) => notified.push(message) },
   getContextUsage: () => undefined,
   sessionManager: {
@@ -31,9 +33,10 @@ module.default(pi)
 if (stepsFile) {
   const results = []
   const deferred = []
-  for (const { event, payload, defer, join, writeFile, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
+  for (const { event, payload, defer, join, writeFile, shell, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
     if (writeFile) writeFileSync(writeFile, '')
     if (next) session = next
+    if (shell) execSync(shell, { cwd: ctx.cwd })
     if (join) await Promise.all(deferred)
     if (!event) continue
     const index = results.push(null) - 1

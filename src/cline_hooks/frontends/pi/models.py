@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import re
-from typing import Any
+from typing import Any, Self
 
 from pydantic import Field, field_validator, model_validator
 
@@ -17,6 +18,8 @@ from cline_hooks.core.models import (
 )
 from cline_hooks.core.payload import Flag, PayloadEnvelope, ToolParams, diff_envelope, line_range
 from cline_hooks.core.vocabulary import TaskSource
+
+logger = logging.getLogger("hooks.models.pi")
 
 # Pi's session_start reasons that continue an existing conversation.
 _RESUMING_REASONS = frozenset({"reload", "fork"})
@@ -83,6 +86,14 @@ class PiPostToolUse(PostToolUseFields):
     contextWindow: int | None = Field(default=None, validation_alias="context_window")
     contextTokens: int | None = Field(default=None, validation_alias="context_tokens")
     parentToolCallId: str | None = Field(default=None, validation_alias="parent_tool_call_id")
+    changedPaths: list[str] = Field(default_factory=list, validation_alias="changed_paths")
+    changedPathsSkipped: str | None = Field(default=None, validation_alias="changed_paths_skipped")
+
+    @model_validator(mode="after")
+    def _log_skipped_snapshot(self) -> Self:
+        if self.changedPathsSkipped:
+            logger.warning("Skipped the changed paths: %s", self.changedPathsSkipped)
+        return self
 
     def frontend_kwargs(self) -> dict[str, object]:
         """Extra plugin dispatch kwargs a frontend derives from its own payload.

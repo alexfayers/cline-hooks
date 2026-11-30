@@ -353,6 +353,91 @@ def _redirect_targets(parts: list[bashlex.ast.node], is_wanted_type: Callable[[s
     ]
 
 
+def _target_directory(words: list[str]) -> str | None:
+    for index, word in enumerate(words):
+        if word.startswith("--target-directory="):
+            return word.partition("=")[2]
+        if word in {"-t", "--target-directory"} and index + 1 < len(words):
+            return words[index + 1]
+    return None
+
+
+def _copy_paths(operands: list[str], words: list[str]) -> tuple[list[str], list[str]]:
+    """Return a copy-like command's sources and destinations."""
+    directory = _target_directory(words)
+    sources = [operand for operand in operands if operand != directory] if directory else operands[:-1]
+    if directory is None and len(sources) > 1:
+        directory = operands[-1]
+    destinations = [str(Path(directory, Path(source).name)) for source in sources] if directory else operands[-1:]
+    return sources, destinations
+
+
+def written_targets(command: ParsedCommand) -> list[str]:
+    """Return the files a command writes, moves or renames, as its command line names them.
+
+    These are its output redirects, `sed -i` and `tee` files, `cp` and `mv`
+    destinations, and `mv` sources. A destination directory with one source
+    stays the directory.
+
+    Returns:
+        list[str]: The file names, relative to the command's directory where not absolute.
+    """
+    files = list(command.redirect_outputs)
+    if command.name == "sed" and any(flag == "-i" or flag.startswith(("-i", "--in-place")) for flag in command.flags):
+        files += command.args[1:]
+    elif command.name == "tee":
+        files += command.args
+    elif command.name in {"cp", "mv"} and command.args:
+        sources, destinations = _copy_paths(command.args, command.words)
+        files += destinations + (sources if command.name == "mv" else [])
+    return files
+
+
+# Options that take the next word as their value, per command.
+_VALUE_OPTIONS = {
+    "install": frozenset({"-m", "-o", "-g", "-S", "--mode", "--owner", "--group", "--suffix"}),
+    "touch": frozenset({"-d", "-t", "-r", "--date", "--reference"}),
+    "truncate": frozenset({"-s", "-r", "--size", "--reference"}),
+}
+
+
+def changed_targets(command: ParsedCommand) -> list[str]:
+    """Return the files a command changes, as its command line names them.
+
+    These are its `written_targets`, plus `rm`, `touch` and `truncate` files,
+    `install -d` directories, and `install` and `ln` destinations. `rm -r`
+    names only the directory, not the files under it.
+
+    Returns:
+        list[str]: The file names, relative to the command's directory where not absolute.
+    """
+    values = _VALUE_OPTIONS.get(command.name, frozenset())
+    operands = [
+        word
+        for index, word in enumerate(command.words)
+        if not word.startswith("-") and (index == 0 or command.words[index - 1] not in values)
+    ]
+    files = written_targets(command)
+    if command.name in {"rm", "touch", "truncate"} or (command.name == "install" and "-d" in command.flags):
+        files += operands
+    elif command.name in {"install", "ln"} and operands:
+        single_link = command.name == "ln" and len(operands) == 1
+        files += [Path(operands[0]).name] if single_link else _copy_paths(operands, command.words)[1]
+    return files
+
+
+def resolve_target(path: str, base: str) -> str | None:
+    """Return the absolute path, or None where a shell variable or substitution makes it unknown."""
+    if any(marker in path + base for marker in "$`"):
+        return None
+    return str(Path(base, Path(path).expanduser()))
+
+
+def written_paths(command: ParsedCommand, base: str) -> list[str | None]:
+    """Return the absolute paths of the command's `written_targets`, with None for each unknown one."""
+    return [resolve_target(file, base) for file in written_targets(command)]
+
+
 def extract_commands(ast: list[bashlex.ast.node]) -> list[ParsedCommand]:
     """Traverse a bashlex AST and return all commands found.
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,6 +14,8 @@ HARNESS = Path(__file__).parent / "pi_extension_harness.mjs"
 TEMPLATE = Path(__file__).parents[1] / "src" / "cline_hooks" / "frontends" / "pi" / "extension.ts"
 
 HOOK_TIMEOUT_MS = "35_000"
+GIT_TIMEOUT_MS = "2_000"
+PENDING_SNAPSHOT_MAX_MS = "3_600_000"
 TEST_HOOK_TIMEOUT_MS = 500
 HUNG_HOOK_SECONDS = 20
 
@@ -20,8 +23,14 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 
 
 def _run_harness(
-    tmp_path: Path, cases: str, tool_input: dict[str, Any], *harness_args: str, read_stdin: str = "$(cat)"
+    tmp_path: Path,
+    cases: str,
+    tool_input: dict[str, Any],
+    *harness_args: str,
+    read_stdin: str = "$(cat)",
+    **constants: int | str,
 ) -> dict[str, Any]:
+    """Runs the harness on the template, with each of `constants` (by lowercase name) set in place of its default."""
     binary = tmp_path / "cline-hook"
     binary.write_text(
         f'#!/bin/sh\ncase "{read_stdin}" in {cases}'
@@ -33,9 +42,16 @@ def _run_harness(
     binary.chmod(0o755)
     script = tmp_path / "cline-hooks.ts"
     template = TEMPLATE.read_text(encoding="utf-8").replace("__CLINE_HOOK_BINARY__", str(binary))
-    timeout_line = f"HOOK_TIMEOUT_MS = {HOOK_TIMEOUT_MS};"
-    assert timeout_line in template
-    script.write_text(template.replace(timeout_line, f"HOOK_TIMEOUT_MS = {TEST_HOOK_TIMEOUT_MS};"))
+    defaults = {
+        "hook_timeout_ms": (HOOK_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
+        "git_timeout_ms": (GIT_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
+        "pending_snapshot_max_ms": (PENDING_SNAPSHOT_MAX_MS, PENDING_SNAPSHOT_MAX_MS),
+    }
+    for name, (default, test_value) in defaults.items():
+        line = f"{name.upper()} = {default};"
+        assert line in template
+        template = template.replace(line, f"{name.upper()} = {constants.get(name, test_value)};")
+    script.write_text(template)
     input_file = tmp_path / "input.json"
     input_file.write_text(json.dumps(tool_input), encoding="utf-8")
     completed = subprocess.run(
@@ -306,3 +322,191 @@ def test_a_nested_call_anchors_to_its_root_call(tmp_path: Path) -> None:
         _step("tool_result", "c1/1", "inner", "c1"),
     ]
     assert [payload["anchor_id"] for payload in _sent_payloads(tmp_path, steps)] == ["c1", "c1", "c1"]
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],  # ruff: ignore[start-process-with-partial-path]
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / "clean.txt").write_text("clean\n", encoding="utf-8")
+    (repo / "dirty.txt").write_text("dirty\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "init")
+    (repo / "dirty.txt").write_text("dirty, edited\n", encoding="utf-8")
+    return repo.resolve()
+
+
+def _tool_result(  # ruff: ignore[too-many-arguments]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    cwd: Path,
+    command: str,
+    *,
+    tool: str = "bash",
+    call_id: str = "c1",
+    later_call: bool = False,
+    worktree: Path | None = None,
+    **harness_options: Any,
+) -> dict[str, Any]:
+    """Runs one `tool` call of `command` in `cwd` and returns the payload its tool_result hook got.
+
+    With `later_call`, another bash call starts while the first runs.
+    With `worktree`, it is the `PI_CONTEXT_WORKTREE` root.
+    """
+    monkeypatch.setenv("HARNESS_CWD", str(cwd))
+    monkeypatch.delenv("PI_CONTEXT_WORKTREE", raising=False)
+    if worktree:
+        monkeypatch.setenv("PI_CONTEXT_WORKTREE", str(worktree))
+    payloads = tmp_path / "payloads"
+    payloads.mkdir()
+    steps = [
+        _step("tool_call", call_id, tool, input={"command": command}),
+        {"shell": command},
+        *([_step("tool_call", "later", "bash", input={"command": "ls"})] if later_call else []),
+        _step("tool_result", call_id, tool, input={"command": command}),
+    ]
+    steps_file = tmp_path / "steps.json"
+    steps_file.write_text(json.dumps(steps), encoding="utf-8")
+    _run_harness(tmp_path, "", {}, str(steps_file), read_stdin=f"$(tee {payloads}/$$.json)", **harness_options)
+    results = [json.loads(path.read_text(encoding="utf-8")) for path in payloads.iterdir()]
+    (result,) = [payload for payload in results if payload["hook_event_name"] == "tool_result"]
+    return result  # type: ignore[no-any-return]
+
+
+@pytest.mark.parametrize(
+    ("command", "changed"),
+    [
+        ("echo more >> clean.txt", ["clean.txt"]),
+        ("echo new > new.txt", ["new.txt"]),
+        ("rm clean.txt", ["clean.txt"]),
+        ("echo again >> dirty.txt", ["dirty.txt"]),
+        ("git checkout -q -- dirty.txt", ["dirty.txt"]),
+        ("git mv clean.txt renamed.txt", ["clean.txt", "renamed.txt"]),
+        ("ls", []),
+    ],
+)
+def test_a_shell_call_reports_the_paths_it_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path, command: str, changed: list[str]
+) -> None:
+    result = _tool_result(tmp_path, monkeypatch, repo, command)
+    assert result["changed_paths"] == [str(repo / name) for name in changed]
+
+
+def test_a_nested_shell_call_reports_its_changed_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    result = _tool_result(tmp_path, monkeypatch, repo, "echo new > new.txt", call_id="c1/1")
+    assert result["changed_paths"] == [str(repo / "new.txt")]
+
+
+def test_a_shell_call_outside_git_reports_no_changed_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    result = _tool_result(tmp_path, monkeypatch, outside, "echo new > new.txt")
+    assert result["changed_paths"] == []
+
+
+def test_a_read_only_tool_sends_no_changed_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    assert "changed_paths" not in _tool_result(tmp_path, monkeypatch, repo, "echo new > new.txt", tool="read")
+
+
+def test_a_slow_git_skips_the_changed_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    slow_bin = tmp_path / "bin"
+    slow_bin.mkdir()
+    (slow_bin / "git").write_text(f'#!/bin/sh\nsleep 1\nexec {shutil.which("git")} "$@"\n', encoding="utf-8")
+    (slow_bin / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{slow_bin}:{os.environ['PATH']}")
+    result = _tool_result(tmp_path, monkeypatch, repo, "echo new > new.txt", git_timeout_ms=100)
+    assert "changed_paths" not in result
+    assert "timed out after 100 ms" in result["changed_paths_skipped"]
+
+
+def test_a_repo_made_during_the_session_is_tracked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    result = _tool_result(tmp_path, monkeypatch, outside, "git init -q && echo new > new.txt")
+    assert result["changed_paths"] == [str(outside.resolve() / "new.txt")]
+
+
+def test_a_failed_git_status_after_the_call_skips_the_changed_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    failing_bin = tmp_path / "bin"
+    failing_bin.mkdir()
+    marker = tmp_path / "fail"
+    (failing_bin / "git").write_text(
+        f'#!/bin/sh\ncase "$*" in *status*) [ -e {marker} ] && exit 3;; esac\nexec {shutil.which("git")} "$@"\n',
+        encoding="utf-8",
+    )
+    (failing_bin / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{failing_bin}:{os.environ['PATH']}")
+    result = _tool_result(tmp_path, monkeypatch, repo, f"touch {marker}")
+    assert "changed_paths" not in result
+    assert "exited with code 3" in result["changed_paths_skipped"]
+
+
+def test_a_failed_root_is_named_while_the_other_root_reports_its_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    _git(broken, "init", "-q")
+    failing_bin = tmp_path / "bin"
+    failing_bin.mkdir()
+    (failing_bin / "git").write_text(
+        f'#!/bin/sh\ncase "$*" in *status*) [ "$PWD" = {broken.resolve()} ] && exit 3;; esac\n'
+        f'exec {shutil.which("git")} "$@"\n',
+        encoding="utf-8",
+    )
+    (failing_bin / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{failing_bin}:{os.environ['PATH']}")
+    result = _tool_result(tmp_path, monkeypatch, repo, "echo new > new.txt", worktree=broken)
+    assert result["changed_paths"] == [str(repo / "new.txt")]
+    assert result["changed_paths_skipped"].startswith(f"{broken.resolve()}: ")
+    assert "exited with code 3" in result["changed_paths_skipped"]
+
+
+def test_a_branch_switch_reports_the_paths_it_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    _git(repo, "switch", "-qc", "other")
+    (repo / "clean.txt").write_text("other\n", encoding="utf-8")
+    (repo / "added.txt").write_text("added\n", encoding="utf-8")
+    _git(repo, "add", "clean.txt", "added.txt")
+    _git(repo, "commit", "-qm", "other")
+    _git(repo, "switch", "-q", "-")
+    result = _tool_result(tmp_path, monkeypatch, repo, "git switch -q other")
+    assert result["changed_paths"] == [str(repo / "added.txt"), str(repo / "clean.txt")]
+
+
+def test_a_commit_reports_the_paths_it_committed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    result = _tool_result(tmp_path, monkeypatch, repo, "git -c user.name=t -c user.email=t@t commit -qam edit")
+    assert result["changed_paths"] == [str(repo / "dirty.txt")]
+
+
+def test_a_shell_call_leaves_the_git_index_unwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    index = repo / ".git" / "index"
+    written = index.stat().st_mtime_ns
+    _tool_result(tmp_path, monkeypatch, repo, "touch clean.txt")
+    assert index.stat().st_mtime_ns == written
+
+
+def test_a_pending_snapshot_past_its_bound_is_evicted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo: Path
+) -> None:
+    result = _tool_result(
+        tmp_path, monkeypatch, repo, "sleep 0.2; echo new > new.txt", later_call=True, pending_snapshot_max_ms="100"
+    )
+    assert "changed_paths" not in result

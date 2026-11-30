@@ -70,6 +70,11 @@ def test_allows_a_command_bashlex_cannot_parse(primary: Path, command: str) -> N
     [
         (WRITE, WRITE, True),
         ("sed -i s/a/b/ a.txt", WRITE, True),
+        ("echo hi | tee a.txt", WRITE, True),
+        ("cp b.txt a.txt", WRITE, True),
+        ("mv a.txt b.txt", WRITE, True),
+        ("cp a.txt b.txt", WRITE, False),
+        ("mkdir d && cp b.txt c.txt d", "echo hi > d/c.txt", True),
         (WRITE, "echo hi > b.txt", False),
         (COMMIT, WRITE, True),
         (WRITE, COMMIT, True),
