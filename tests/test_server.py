@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import signal
 import socket
 import struct
@@ -12,6 +14,7 @@ import textwrap
 import time
 from typing import TYPE_CHECKING, Any
 
+import git
 import pytest
 
 if TYPE_CHECKING:
@@ -25,6 +28,8 @@ _START_SECONDS = 10
 _ACK = b"A"
 _RETRY = b"R"
 _GO = b"G"
+_RANDOM_PLUGINS_OFF = {"NudgesPlugin": {"reason": "adds reminders at random", "at": "2026-01-01T00:00:00+00:00"}}
+_TIMESTAMP = re.compile(r"^\S+ |\b\d{10}\.\d+\b", re.MULTILINE)
 _SERVE = "import runpy, sys\nsys.argv = ['cline-hook', 'serve']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
 
 
@@ -125,10 +130,13 @@ def send(socket_path: Path, frame: bytes) -> tuple[bytes, dict[str, Any] | None]
 
 
 def request(
-    socket_path: Path, stdin: str, env: dict[str, str], cwd: Path, v: int = 1
+    socket_path: Path, stdin: str, env: dict[str, str], cwd: Path, v: int = 2
 ) -> tuple[bytes, dict[str, Any] | None]:
-    body = json.dumps({"v": v, "cwd": str(cwd), "env": env, "stdin": stdin}).encode()
-    return send(socket_path, _frame(body))
+    return send(socket_path, _frame(request_body(stdin, env, cwd, v)))
+
+
+def request_body(stdin: str, env: dict[str, str], cwd: Path, v: int = 2) -> bytes:
+    return json.dumps({"v": v, "cwd": str(cwd), "env": env, "stdin": stdin, "ppid": os.getpid()}).encode()
 
 
 @pytest.fixture
@@ -139,25 +147,64 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Server]:
 
 
 @pytest.mark.parametrize("fixture", _FIXTURES, ids=lambda path: f"{path.parent.name}/{path.stem}")
-def test_a_request_answers_as_the_in_process_hook_does(server: Server, tmp_path: Path, fixture: Path) -> None:
-    stdin = fixture.read_text(encoding="utf-8")
-    in_process_env = {**server.env, "CLINE_HOOKS_DATA_DIR": str(tmp_path / "in-process")}
-    served_env = {**server.env, "CLINE_HOOKS_DATA_DIR": str(tmp_path / "served")}
-    expected = subprocess.run(
-        [sys.executable, "-m", "cline_hooks"],
-        input=stdin,
-        env=in_process_env,
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+def test_a_served_call_answers_and_writes_state_as_the_in_process_call_does(
+    server: Server, tmp_path: Path, fixture: Path
+) -> None:
+    stdin = json.dumps(json.loads(fixture.read_text(encoding="utf-8"))) + "\n"
+    client_home = tmp_path / "client"
+    env = {**server.env, "LLM_PROMPTS_HOME": str(client_home / "llm-prompts"), "XDG_DATA_HOME": str(client_home)}
     server.start()
 
-    first, reply = request(server.socket_path, stdin, served_env, tmp_path)
+    results = []
+    for switch in ("0", "1"):
+        shutil.rmtree(client_home, ignore_errors=True)
+        state = client_home / "llm-prompts" / "cline-hooks" / "state"
+        state.mkdir(parents=True)
+        (state / "disabled_plugins.json").write_text(json.dumps(_RANDOM_PLUGINS_OFF), encoding="utf-8")
+        completed = hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": switch}, tmp_path)
+        results.append((completed.returncode, completed.stdout, completed.stderr, state_files(client_home)))
 
-    assert first == _ACK
-    assert reply == {"code": expected.returncode, "stdout": expected.stdout, "stderr": expected.stderr}
+    assert results[1] == results[0]
+
+
+def test_a_served_checkout_lock_records_the_agent_pid(server: Server, tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    git.Repo.init(repo)
+    payload = {
+        "hook_event_name": "tool_call",
+        "cwd": str(repo),
+        "session_id": "one",
+        "tool_name": "bash",
+        "tool_input": {"command": "echo x > notes.txt"},
+    }
+    server.start()
+
+    hook_call(json.dumps(payload) + "\n", {**server.env, "CLINE_HOOKS_SERVER": "1"}, repo)
+
+    locks = json.loads((server.home / "llm-prompts" / "cline-hooks" / "state" / "checkout-locks.json").read_text())
+    assert [lock["pid"] for lock in locks] == [os.getpid()]
+
+
+def hook_call(stdin: str, env: dict[str, str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "cline_hooks"],
+        input=stdin,
+        env=env,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=_START_SECONDS * 3,
+        check=False,
+    )
+
+
+def state_files(root: Path) -> dict[str, str]:
+    """Return each file under `root` by relative path, with its text less its timestamps."""
+    return {
+        str(path.relative_to(root)): _TIMESTAMP.sub("", path.read_text(encoding="utf-8"))
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
 
 
 def _allow_stdin() -> str:
@@ -179,7 +226,7 @@ def test_a_client_that_half_closes_without_go_after_the_ack_runs_nothing(server:
         server._answer = _answer
         """
     )
-    body = json.dumps({"v": 1, "cwd": str(tmp_path), "env": server.env, "stdin": _allow_stdin()}).encode()
+    body = request_body(_allow_stdin(), server.env, tmp_path)
 
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(_START_SECONDS * 3)
@@ -205,7 +252,7 @@ def test_a_frame_over_the_size_cap_gets_retry_and_the_server_stays_up(server: Se
 def test_a_version_below_the_minimum_gets_retry_and_the_server_stays_up(server: Server, tmp_path: Path) -> None:
     server.start()
 
-    first, _reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path, v=0)
+    first, _reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path, v=1)
 
     assert first == _RETRY
     assert request(server.socket_path, _allow_stdin(), server.env, tmp_path)[0] == _ACK
@@ -214,7 +261,7 @@ def test_a_version_below_the_minimum_gets_retry_and_the_server_stays_up(server: 
 def test_a_version_above_the_server_gets_retry_and_the_server_stops(server: Server, tmp_path: Path) -> None:
     server.start()
 
-    first, _reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path, v=2)
+    first, _reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path, v=3)
 
     assert first == _RETRY
     assert server.process is not None
@@ -315,6 +362,19 @@ def test_a_crashing_child_gives_eof_after_the_ack_at_once(server: Server, tmp_pa
     assert time.monotonic() - started < _START_SECONDS
 
 
+@pytest.mark.parametrize("error", ["RuntimeError", "KeyboardInterrupt"])
+def test_a_hook_that_raises_exits_1_with_its_traceback(server: Server, tmp_path: Path, error: str) -> None:
+    server.start(prelude=_patch_hook(f"raise {error}('boom')\n"))
+
+    first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    assert first == _ACK
+    assert reply is not None
+    assert reply["code"] == 1
+    assert reply["stderr"].startswith("Traceback")
+    assert reply["stderr"].endswith(f"{error}: boom\n")
+
+
 def test_a_large_stdout_comes_back_whole(server: Server, tmp_path: Path) -> None:
     server.start(prelude=_patch_hook("sys.stdout.write('x' * 200_000)\n"))
 
@@ -336,7 +396,7 @@ def test_a_child_past_its_deadline_is_killed(server: Server, tmp_path: Path) -> 
 def test_a_client_hangup_kills_the_child(server: Server, tmp_path: Path) -> None:
     pid_file = tmp_path / "child.pid"
     server.start(prelude=_patch_hook(f"open({str(pid_file)!r}, 'w').write(str(os.getpid()))\ntime.sleep(60)\n"))
-    body = json.dumps({"v": 1, "cwd": str(tmp_path), "env": server.env, "stdin": _allow_stdin()}).encode()
+    body = request_body(_allow_stdin(), server.env, tmp_path)
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.connect(str(server.socket_path))
         conn.sendall(_frame(body))
