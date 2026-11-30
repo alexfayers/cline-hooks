@@ -5,15 +5,15 @@ One `cline-hook` command runs lifecycle hooks for Antigravity, Claude Code, Code
 ## Install
 
 ```bash
-uv tool install "git+https://github.com/alexfayers/cline-hooks.git"
+uv tool install "git+https://github.com/llm-prompts/cline-hooks.git"
 ```
 
-With [llm-prompts](https://github.com/alexfayers/llm-prompts), add this to `~/.config/llm-prompts/config.toml` and run `llm-prompts setup`:
+With [llm-prompts](https://github.com/llm-prompts/llm-prompts), add this to `~/.config/llm-prompts/config.toml` and run `llm-prompts setup`:
 
 ```toml
 [[tools]]
 name = "cline-hooks"
-source = "git+https://github.com/alexfayers/cline-hooks.git"
+source = "git+https://github.com/llm-prompts/cline-hooks.git"
 ```
 
 ## Use

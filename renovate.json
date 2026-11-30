@@ -1,4 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>alexfayers/llm-prompts-ci"]
+  "extends": ["github>llm-prompts/llm-prompts-ci"]
 }

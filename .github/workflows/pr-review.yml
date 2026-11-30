@@ -8,4 +8,4 @@ permissions: {}
 
 jobs:
   relay:
-    uses: alexfayers/llm-prompts-ci/.github/workflows/pr-review.yml@main
+    uses: llm-prompts/llm-prompts-ci/.github/workflows/pr-review.yml@main

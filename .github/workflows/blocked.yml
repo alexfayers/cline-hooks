@@ -15,4 +15,4 @@ jobs:
     permissions:
       pull-requests: read
       statuses: write
-    uses: alexfayers/llm-prompts-ci/.github/workflows/blocked.yml@main
+    uses: llm-prompts/llm-prompts-ci/.github/workflows/blocked.yml@main

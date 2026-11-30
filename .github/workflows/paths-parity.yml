@@ -11,6 +11,6 @@ permissions:
 
 jobs:
   parity:
-    uses: alexfayers/llm-prompts-ci/.github/workflows/paths-parity.yml@main
+    uses: llm-prompts/llm-prompts-ci/.github/workflows/paths-parity.yml@main
     with:
       directory: src/cline_hooks/state
