@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import cache
 import logging
 import os
 from pathlib import Path
@@ -33,6 +34,7 @@ def _shared_state_dir() -> Path:
     return new
 
 
+@cache
 def get_data_dir() -> Path:
     """Return the data directory for cline-hooks state files: `$CLINE_HOOKS_DATA_DIR`, else under the shared root."""
     override = os.environ.get("CLINE_HOOKS_DATA_DIR")

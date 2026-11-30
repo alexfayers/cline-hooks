@@ -22,7 +22,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("hooks.state")
 
-_ANCHORS_DIR = get_data_dir() / "context-anchors"
+
+def _anchors_dir() -> Path:
+    return get_data_dir() / "context-anchors"
+
+
 ANCHOR_TTL_SECONDS = 7 * 24 * 60 * 60
 _LAYERS = "_layers"
 _COUNTER = "counter"
@@ -43,7 +47,7 @@ _context = _HookContext()
 def _prune_stale_anchors() -> None:
     """Delete the anchor and lock files last written over ANCHOR_TTL_SECONDS ago."""
     cutoff = time.time() - ANCHOR_TTL_SECONDS
-    for path in _ANCHORS_DIR.iterdir():
+    for path in _anchors_dir().iterdir():
         with contextlib.suppress(OSError):
             if path.stat().st_mtime < cutoff:
                 path.unlink()
@@ -59,7 +63,7 @@ def set_hook_context(state_key: str, anchor_id: str | None, context_anchors: lis
             last list sent for `state_key` where it holds `anchor_id`.
     """
     global _context  # ruff: ignore[global-statement]
-    path = _ANCHORS_DIR / f"{hashlib.sha256(state_key.encode()).hexdigest()[:16]}.json"
+    path = _anchors_dir() / f"{hashlib.sha256(state_key.encode()).hexdigest()[:16]}.json"
     if context_anchors is None:
         cached: list[str] = read_json(path, [])
         context_anchors = cached if isinstance(cached, list) and anchor_id in cached else None
@@ -179,11 +183,16 @@ class PluginStateStore[StateT: "DataclassInstance"]:
             state_type: The dataclass type used for each task's state entry.
             path: An explicit backing file path, overriding the data-dir default.
         """
-        self._path = path if path is not None else get_data_dir() / filename
+        self._filename = filename
+        self._explicit_path = path
         self._state_type = state_type
         self._counters = frozenset(
             field.name for field in dataclasses.fields(state_type) if field.metadata.get(_COUNTER)
         )
+
+    @property
+    def _path(self) -> Path:
+        return self._explicit_path if self._explicit_path is not None else get_data_dir() / self._filename
 
     def _read_all(self) -> dict[str, dict[str, Any]]:
         """Read the whole state file, returning empty on a missing or corrupt file.

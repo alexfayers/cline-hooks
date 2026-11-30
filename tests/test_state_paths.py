@@ -15,6 +15,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path / "shared"))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     monkeypatch.delenv("CLINE_HOOKS_DATA_DIR", raising=False)
+    get_data_dir.cache_clear()
     return tmp_path
 
 

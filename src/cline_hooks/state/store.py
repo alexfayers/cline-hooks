@@ -12,8 +12,15 @@ from cline_hooks.state.paths import get_data_dir
 if TYPE_CHECKING:
     from pathlib import Path
 
-_STATE_PATH = get_data_dir() / "hook-state.json"
-_COUNTS_PATH = get_data_dir() / "session-counts.json"
+
+def _state_path() -> Path:
+    return get_data_dir() / "hook-state.json"
+
+
+def _counts_path() -> Path:
+    return get_data_dir() / "session-counts.json"
+
+
 _COUNTS_TTL_SECONDS = 30 * 24 * 60 * 60
 COUNT_KINDS = ("agents", "skills", "commands", "blocks", "plugins")
 
@@ -40,7 +47,7 @@ def flush_counts() -> None:
     if not _pending:
         return
     now = time.time()
-    with updated_json(_COUNTS_PATH, cast("dict[str, Any]", {})) as sessions:
+    with updated_json(_counts_path(), cast("dict[str, Any]", {})) as sessions:
         for key in [key for key, entry in sessions.items() if not _is_live(entry, now)]:
             del sessions[key]
         for key, kinds in _pending.items():
@@ -70,7 +77,7 @@ def session_counts(state_key: str) -> dict[str, dict[str, int]]:
         A count map per kind in `COUNT_KINDS`, each mapping a name to its count.
     """
     totals: dict[str, Counter[str]] = {kind: Counter() for kind in COUNT_KINDS}
-    for key, entry in read_json(_COUNTS_PATH, cast("dict[str, Any]", {})).items():
+    for key, entry in read_json(_counts_path(), cast("dict[str, Any]", {})).items():
         if isinstance(entry, dict) and (key == state_key or key.startswith(f"{state_key}:")):
             for kind, names in totals.items():
                 names.update(entry.get(kind, {}))
@@ -90,7 +97,11 @@ class TaskStateStore:
     """Persists per-task block events in a JSON file for cross-hook recall."""
 
     def __init__(self, path: Path | None = None) -> None:
-        self._path = path if path is not None else _STATE_PATH
+        self._explicit_path = path
+
+    @property
+    def _path(self) -> Path:
+        return self._explicit_path if self._explicit_path is not None else _state_path()
 
     def record_block(self, task_id: str, tool_name: str, reason: str) -> None:
         """Store that a tool was blocked for a given task.

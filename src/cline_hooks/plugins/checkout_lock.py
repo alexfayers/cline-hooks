@@ -30,7 +30,12 @@ if TYPE_CHECKING:
 LOCK_TTL_SECONDS = 5 * 60
 UNLOCK_COMMAND = "cline-hook unlock"
 TREE_NEUTRAL_GIT = frozenset({"push", "fetch", "worktree", "remote", "config", "clone", "init"})
-_LOCKS_PATH = get_data_dir() / "checkout-locks.json"
+
+
+def _locks_path() -> Path:
+    return get_data_dir() / "checkout-locks.json"
+
+
 _TREE = ""
 _clock = time.time
 _OPERATION_MARKERS = ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "BISECT_LOG")
@@ -78,7 +83,7 @@ def _claim(paths: list[str | None], session: str, *, tree: bool = False) -> str 
         if path is None or (git_dir := _git_dir_of(path)) is None or (tree and not Path(path).is_dir()):
             continue
         name = _TREE if tree else str(Path(path).resolve())
-        with updated_json(_LOCKS_PATH, list[_Lock]()) as locks:
+        with updated_json(_locks_path(), list[_Lock]()) as locks:
             mine = (session, git_dir, name)
             locks[:] = [lock for lock in locks if _alive(lock, now)]
             locks[:] = [lock for lock in locks if (lock["session"], lock["git_dir"], lock["name"]) != mine]
@@ -106,7 +111,7 @@ def _mid_operation(lock: _Lock) -> bool:
 
 def release(session: str, path: str | None = None, *, idle: bool = False) -> None:
     """Drop the session's locks, or only the one on `path`; `idle` keeps a tree lock while a git operation runs."""
-    with updated_json(_LOCKS_PATH, list[_Lock]()) as locks:
+    with updated_json(_locks_path(), list[_Lock]()) as locks:
         if path is None:
             locks[:] = [lock for lock in locks if lock["session"] != session or (idle and _mid_operation(lock))]
         else:

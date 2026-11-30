@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from cline_hooks.state.jsonfile import read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
-_USAGE_PATH = get_data_dir() / "tool-usage.json"
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _usage_path() -> Path:
+    return get_data_dir() / "tool-usage.json"
+
 
 HALF_LIFE_SECONDS = 14 * 24 * 60 * 60
 SCORE_FLOOR = 0.1
@@ -26,7 +32,7 @@ def _scores(usage: dict[str, dict[str, float]], now: float) -> dict[str, float]:
 
 def record_tool_use(frontend: str, tool: str, now: float) -> None:
     """Add one use of a tool, by its name on a frontend, at a time in epoch seconds, to its score."""
-    with updated_json(_USAGE_PATH, cast("_Usage", {})) as data:
+    with updated_json(_usage_path(), cast("_Usage", {})) as data:
         scores = _scores(data.get(frontend, {}), now)
         scores[tool] = scores.get(tool, 0.0) + 1.0
         data[frontend] = {name: {"score": score, "last": now} for name, score in scores.items()}
@@ -34,5 +40,5 @@ def record_tool_use(frontend: str, tool: str, now: float) -> None:
 
 def top_tools(frontend: str, limit: int, now: float) -> list[str]:
     """Return up to `limit` of a frontend's highest-scoring tools at a time, best first."""
-    scores = _scores(read_json(_USAGE_PATH, cast("_Usage", {})).get(frontend, {}), now)
+    scores = _scores(read_json(_usage_path(), cast("_Usage", {})).get(frontend, {}), now)
     return sorted(scores, key=lambda name: (-scores[name], name))[:limit]

@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from cline_hooks.state.jsonfile import discard_prefix, read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 logger = logging.getLogger("hooks.state.finished")
 
-_STATE_PATH = get_data_dir() / "finished-agents.json"
+
+def _state_path() -> Path:
+    return get_data_dir() / "finished-agents.json"
 
 
 def mark_finished(state_key: str) -> None:
@@ -19,7 +25,7 @@ def mark_finished(state_key: str) -> None:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
     empty: dict[str, bool] = {}
-    with updated_json(_STATE_PATH, empty) as data:
+    with updated_json(_state_path(), empty) as data:
         data[state_key] = True
 
 
@@ -30,7 +36,7 @@ def mark_started(state_key: str) -> None:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
     empty: dict[str, bool] = {}
-    with updated_json(_STATE_PATH, empty) as data:
+    with updated_json(_state_path(), empty) as data:
         data[state_key] = False
 
 
@@ -59,7 +65,7 @@ def live_keys(task_id: str) -> set[str]:
 
 
 def _keys_nested_under(task_id: str, *, finished: bool) -> set[str]:
-    data: dict[str, bool] = read_json(_STATE_PATH, {})
+    data: dict[str, bool] = read_json(_state_path(), {})
     prefix = f"{task_id}:"
     return {key for key, is_finished in data.items() if key.startswith(prefix) and is_finished is finished}
 
@@ -70,4 +76,4 @@ def reset(task_id: str) -> None:
     Args:
         task_id: The session or task identifier.
     """
-    discard_prefix(_STATE_PATH, f"{task_id}:")
+    discard_prefix(_state_path(), f"{task_id}:")
