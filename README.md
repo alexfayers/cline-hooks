@@ -56,7 +56,7 @@
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/changed\_paths.py             |       29 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      271 |        8 |      128 |       12 |     95% |264, 279, 333, 359, 361, 462, 466, 512, 519-\>517, 521-\>517, 523-\>517, 524-\>523 |
+| src/cline\_hooks/handlers/commands.py                   |      271 |        8 |      128 |       11 |     95% |264, 279, 333, 359, 361, 462, 466, 512, 521-\>517, 523-\>517, 524-\>523 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       45 |        1 |       12 |        1 |     96% |        60 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -113,7 +113,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6472** |  **516** | **1766** |  **106** | **91%** |           |
+| **TOTAL**                                               | **6472** |  **516** | **1766** |  **105** | **91%** |           |
 
 
 ## Setup coverage badge
