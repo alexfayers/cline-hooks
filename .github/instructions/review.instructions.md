@@ -132,7 +132,8 @@ Comment only when you can name a concrete check or hook. Do not flag judgment no
 
 - MUST APPROVE when no finding meets the Severity bar. MUST NOT submit COMMENT only to say so.
 - Runtime, secret, permission or browser behaviour that CI can't verify is not a reason to withhold approval.
-- Withhold approval for a change to secrets, permissions, migrations, destructive operations or a sandbox or guard bypass a normal agent command hits. Name the risk for a human.
+- Withhold approval only for a change that can lose user data with no fallback, weakens a secret, permission or sandbox, lets a normal agent command bypass a guard, or flips a user-visible default that the PR's Why does not say the user asked for. Name the risk for a human.
+- Otherwise, do not withhold approval for a reversible change: prompt or skill text, a migration that copies data and keeps the old path as a fallback, or a change the PR's Why says the user asked for.
 - Otherwise COMMENT. Give the evidence, the impact and the smallest fix.
 - In each comment, name the rule that applies and give the problem and the fix in one or two plain sentences.
 
