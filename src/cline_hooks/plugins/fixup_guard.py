@@ -5,9 +5,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
-import git
-import git.exc
-
+from cline_hooks.core.git import run_git
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers.commands import extract_commands, parse_command
@@ -29,15 +27,15 @@ def _repo_state(directory: str, include_unstaged: bool) -> tuple[list[list[str]]
 
     The commits are empty where there is no repo, upstream or origin/main, or a rebase, merge or cherry-pick runs.
     """
-    try:
-        repo = git.Repo(directory, search_parent_directories=True)
-    except (git.exc.InvalidGitRepositoryError, git.exc.NoSuchPathError):
+    git_dir = run_git(directory, "rev-parse", "--absolute-git-dir")
+    base = next((ref for ref in _BASES if run_git(directory, "rev-parse", "--verify", "--quiet", ref)), None)
+    if git_dir is None or base is None or any((Path(git_dir.strip()) / marker).exists() for marker in _IN_PROGRESS):
         return [], set()
-    base = next((ref for ref in _BASES if repo.git.rev_parse("--verify", "--quiet", ref, with_exceptions=False)), None)
-    if base is None or any((Path(repo.git_dir) / marker).exists() for marker in _IN_PROGRESS):
+    diff = run_git(directory, "diff", "HEAD" if include_unstaged else "--cached", "--name-only")
+    log = run_git(directory, "log", f"{base}..HEAD", "--name-only", f"--format={_COMMIT_MARK}%h %s")
+    if diff is None or log is None:
         return [], set()
-    changed = set(repo.git.diff("HEAD" if include_unstaged else "--cached", "--name-only").splitlines())
-    log = repo.git.log(f"{base}..HEAD", "--name-only", f"--format={_COMMIT_MARK}%h %s")
+    changed = set(diff.splitlines())
     return [list(filter(None, commit.splitlines())) for commit in log.split(_COMMIT_MARK)[1:]], changed
 
 

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from cline_hooks.config import get_push_block_markers
+from cline_hooks.core.git import repo_root
 
 
 def marker_above_repo(workspace_roots: list[str]) -> str | None:
@@ -17,15 +16,11 @@ def marker_above_repo(workspace_roots: list[str]) -> str | None:
     if not markers:
         return None
 
-    import git.exc  # ruff: ignore[import-outside-top-level]
-
     for root in workspace_roots:
-        try:
-            repo = git.Repo(root, search_parent_directories=True)
-        except (git.exc.InvalidGitRepositoryError, git.exc.NoSuchPathError):
+        current = repo_root(root)
+        if current is None:
             continue
 
-        current = Path(repo.working_dir)
         while True:
             for marker in markers:
                 if (current / marker).exists():

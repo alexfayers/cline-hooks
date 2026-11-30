@@ -11,6 +11,15 @@ if TYPE_CHECKING:
     from cline_hooks.core.protocol import HookRegistration
 
 
+def home_dir() -> Path:
+    """Return Antigravity's config directory.
+
+    Returns:
+        ~/.gemini/config.
+    """
+    return Path.home() / ".gemini" / "config"
+
+
 class AntigravityInstaller(JsonHookInstaller):
     """Installs cline-hooks into Antigravity's user hooks file.
 
@@ -30,7 +39,7 @@ class AntigravityInstaller(JsonHookInstaller):
         Returns:
             Path to ~/.gemini/config/hooks.json.
         """
-        return Path.home() / ".gemini" / "config" / "hooks.json"
+        return home_dir() / "hooks.json"
 
     def build_entry(self, binary: Path, registration: HookRegistration) -> dict[str, Any]:
         """Build one Antigravity hook entry in the event's own structure.

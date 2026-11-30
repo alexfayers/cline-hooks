@@ -15,7 +15,7 @@ from cline_hooks.frontends.claude_code.models import (
     ClaudeCodeStop,
     ClaudeCodeUserPromptSubmit,
 )
-from cline_hooks.frontends.opencode.install import OpencodeInstaller, config_dir
+from cline_hooks.frontends.opencode.install import OpencodeInstaller, home_dir
 from cline_hooks.frontends.opencode.models import (
     OpencodeEditParams,
     OpencodeEnvelope,
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 
 def _skills_dir() -> Path:
-    return config_dir() / "skills"
+    return home_dir() / "skills"
 
 
 @frontend(

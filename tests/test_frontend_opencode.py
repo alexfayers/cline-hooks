@@ -9,7 +9,7 @@ import pytest
 
 from cline_hooks.core.protocol import RawPayload
 from cline_hooks.frontends.opencode import OpencodeProtocol
-from cline_hooks.frontends.opencode.install import config_dir
+from cline_hooks.frontends.opencode.install import home_dir
 from cline_hooks.frontends.opencode.models import OpencodeEditParams, patch_file
 
 if TYPE_CHECKING:
@@ -70,7 +70,7 @@ class TestOpencodeConfigDir:
         monkeypatch.delenv("OPENCODE_CONFIG_DIR", raising=False)
         for name, value in env.items():
             monkeypatch.setenv(name, str(tmp_path / value))
-        assert config_dir() == tmp_path / expected
+        assert home_dir() == tmp_path / expected
 
 
 class TestOpencodeEditParams:

@@ -9,7 +9,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "bashlex",
-    "gitpython",
     "platformdirs",
     "pluggy>=1.6.0",
     "pydantic>=2",
@@ -99,6 +98,7 @@ dev = [
 ]
 test = [
     "coverage>=7.0",
+    "gitpython",
     "pytest>=9.0.2",
     "pytest-cov>=6.1.1",
     "pytest-mock>=3.14",

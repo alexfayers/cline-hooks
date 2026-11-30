@@ -94,7 +94,6 @@ version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "bashlex" },
-    { name = "gitpython" },
     { name = "platformdirs" },
     { name = "pluggy" },
     { name = "pydantic" },
@@ -104,6 +103,7 @@ dependencies = [
 dev = [
     { name = "coverage" },
     { name = "fayers-configs" },
+    { name = "gitpython" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -116,6 +116,7 @@ lint = [
 ]
 test = [
     { name = "coverage" },
+    { name = "gitpython" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
@@ -127,7 +128,6 @@ typecheck = [
 [package.metadata]
 requires-dist = [
     { name = "bashlex" },
-    { name = "gitpython" },
     { name = "platformdirs" },
     { name = "pluggy", specifier = ">=1.6.0" },
     { name = "pydantic", specifier = ">=2" },
@@ -137,6 +137,7 @@ requires-dist = [
 dev = [
     { name = "coverage", specifier = ">=7.0" },
     { name = "fayers-configs", git = "https://github.com/alexfayers/fayers-configs" },
+    { name = "gitpython" },
     { name = "mypy", specifier = ">=1.15" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-cov", specifier = ">=6.1.1" },
@@ -149,6 +150,7 @@ lint = [
 ]
 test = [
     { name = "coverage", specifier = ">=7.0" },
+    { name = "gitpython" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-cov", specifier = ">=6.1.1" },
     { name = "pytest-mock", specifier = ">=3.14" },

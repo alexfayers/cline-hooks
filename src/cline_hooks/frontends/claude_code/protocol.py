@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn, Self
 
@@ -17,7 +16,7 @@ from cline_hooks.core.payload import (
 )
 from cline_hooks.core.protocol import HookRegistration, exit_block
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
-from cline_hooks.frontends.claude_code.install import ClaudeCodeInstaller
+from cline_hooks.frontends.claude_code.install import ClaudeCodeInstaller, home_dir
 from cline_hooks.frontends.claude_code.models import (
     ClaudeCodeEditWriteParams,
     ClaudeCodePostToolUse,
@@ -101,7 +100,7 @@ class ClaudeCodeHookSpec(StandardPayloadProtocol):
     installer=ClaudeCodeInstaller(),
     detect_priority=SHAPE_SNIFF,
     default=True,
-    skills_dir=lambda: Path.home() / ".claude" / "skills",
+    skills_dir=lambda: home_dir() / "skills",
     max_context_chars=10_000,
 )
 class ClaudeCodeProtocol(ClaudeCodeHookSpec):

@@ -8,6 +8,15 @@ from typing import ClassVar
 from cline_hooks.core.install import JsonHookInstaller
 
 
+def home_dir() -> Path:
+    """Return Claude Code's config directory.
+
+    Returns:
+        ~/.claude.
+    """
+    return Path.home() / ".claude"
+
+
 class ClaudeCodeInstaller(JsonHookInstaller):
     """Installs cline-hooks into Claude Code's user settings."""
 
@@ -19,4 +28,4 @@ class ClaudeCodeInstaller(JsonHookInstaller):
         Returns:
             Path to ~/.claude/settings.json.
         """
-        return Path.home() / ".claude" / "settings.json"
+        return home_dir() / "settings.json"

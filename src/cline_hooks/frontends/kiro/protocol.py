@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, ClassVar, NoReturn
 
@@ -12,7 +11,7 @@ from cline_hooks.core.frontend import EXACT_MATCH, frontend
 from cline_hooks.core.payload import StandardPayloadProtocol, ToolParams
 from cline_hooks.core.protocol import HookRegistration
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
-from cline_hooks.frontends.kiro.install import KiroInstaller
+from cline_hooks.frontends.kiro.install import KiroInstaller, home_dir
 from cline_hooks.frontends.kiro.models import (
     KiroEditParams,
     KiroReadParams,
@@ -33,7 +32,7 @@ if TYPE_CHECKING:
     display_name="Kiro",
     installer=KiroInstaller(),
     detect_priority=EXACT_MATCH,
-    skills_dir=lambda: Path.home() / ".kiro" / "skills",
+    skills_dir=lambda: home_dir() / "skills",
 )
 class KiroProtocol(StandardPayloadProtocol):
     """Kiro exit-code protocol: exit 0 + stdout for allow, exit 2 + stderr for block."""

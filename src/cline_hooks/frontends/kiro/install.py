@@ -11,6 +11,15 @@ if TYPE_CHECKING:
     from cline_hooks.core.protocol import HookRegistration
 
 
+def home_dir() -> Path:
+    """Return Kiro's config directory.
+
+    Returns:
+        ~/.kiro.
+    """
+    return Path.home() / ".kiro"
+
+
 class KiroInstaller(JsonHookInstaller):
     """Installs cline-hooks into a named Kiro agent config.
 

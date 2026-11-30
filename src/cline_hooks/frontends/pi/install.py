@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from cline_hooks.core.protocol import Protocol
 
 
-def agent_dir() -> Path:
+def home_dir() -> Path:
     """Return pi's config directory.
 
     Returns:
@@ -37,7 +37,7 @@ class PiInstaller(Installer):
         Returns:
             Path to cline-hooks.ts in pi's global extensions directory.
         """
-        return agent_dir() / "extensions" / "cline-hooks.ts"
+        return home_dir() / "extensions" / "cline-hooks.ts"
 
     def install(self, protocol_cls: type[Protocol], target: str | None, *, force: bool = False) -> None:
         """Write the bridge extension, pointed at the resolved binary.

@@ -5,11 +5,10 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 import shlex
-import subprocess
 import threading
 
+from cline_hooks.core.git import run_git
 from cline_hooks.handlers.commands import ParsedCommand, extract_commands, parse_command
-from cline_hooks.handlers.git_context import GIT_TIMEOUT_SECONDS
 
 MAX_SCAN_ENTRIES = 20_000
 MAX_SCAN_SECONDS = 0.5
@@ -488,18 +487,7 @@ def find_oversized_search(commands: list[ParsedCommand], session_cwd: str) -> Se
 
 def _is_git_ignored(root: str, path: str) -> bool:
     """Return whether git's ignore rules in `root` exclude `path`; False where git cannot tell."""
-    try:
-        return (
-            subprocess.run(
-                ["git", "-C", root, "check-ignore", "-q", "--", path],  # ruff: ignore[start-process-with-partial-path]
-                capture_output=True,
-                timeout=GIT_TIMEOUT_SECONDS,
-                check=False,
-            ).returncode
-            == 0
-        )
-    except (OSError, subprocess.SubprocessError):
-        return False
+    return run_git(root, "check-ignore", "-q", "--", path) is not None
 
 
 def _omits_start(scope: SearchScope, root: str) -> bool:

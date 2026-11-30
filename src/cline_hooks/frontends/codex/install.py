@@ -8,6 +8,15 @@ from typing import ClassVar
 from cline_hooks.core.install import JsonHookInstaller
 
 
+def home_dir() -> Path:
+    """Return Codex's config directory.
+
+    Returns:
+        ~/.codex.
+    """
+    return Path.home() / ".codex"
+
+
 class CodexInstaller(JsonHookInstaller):
     """Installs cline-hooks into Codex's hooks file.
 
@@ -22,4 +31,4 @@ class CodexInstaller(JsonHookInstaller):
         Returns:
             Path to ~/.codex/hooks.json.
         """
-        return Path.home() / ".codex" / "hooks.json"
+        return home_dir() / "hooks.json"
