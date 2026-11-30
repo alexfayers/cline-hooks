@@ -1,7 +1,7 @@
 """The persistent hook server behind `cline-hook serve`, which runs each hook request in a forked child, and its client.
 
-The module imports only the standard library, so `serve` can bind its socket, and a client can send an event, before
-either imports the hook code.
+The module imports only the standard library and `tool_paths`, so `serve` can bind its socket, and a client can send
+an event, before either imports the hook code.
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ import tempfile
 import threading
 import time
 from typing import Any, NoReturn
+
+from cline_hooks.state.tool_paths import tool_dir
 
 logger = logging.getLogger("hooks.server")
 
@@ -51,13 +53,22 @@ _ACK_SECONDS = 5
 _CONNECT_SECONDS = 1
 _CONNECT_POLL_SECONDS = 0.02
 _UNAVAILABLE_SECONDS = 10 * 60
-_SPAWN_ENV_KEYS = ("PATH", "HOME", "XDG_RUNTIME_DIR", "PYTHONPATH", "VIRTUAL_ENV")
+_SPAWN_ENV_KEYS = (
+    "PATH",
+    "HOME",
+    "XDG_RUNTIME_DIR",
+    "PYTHONPATH",
+    "VIRTUAL_ENV",
+    "LLM_PROMPTS_HOME",
+    "XDG_DATA_HOME",
+)
 
 
 def socket_dir() -> Path | None:
     """Return the private folder that holds the socket and lock, creating it, or None where none passes the check.
 
-    The folder is `$XDG_RUNTIME_DIR/cline-hooks`, else `~/.cache/cline-hooks/run`. It must be a real folder,
+    The folder is `$XDG_RUNTIME_DIR/cline-hooks`, else `run` in the cline-hooks state folder, else the old
+    `~/.cache/cline-hooks/run`. It must be a real folder,
     not a link, owned by this user with mode 0700, and short enough for the socket path to fit.
 
     Returns:
@@ -65,7 +76,7 @@ def socket_dir() -> Path | None:
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     candidates = [Path(runtime) / "cline-hooks"] if runtime else []
-    candidates.append(Path.home() / ".cache" / "cline-hooks" / "run")
+    candidates.extend((tool_dir("cline-hooks", "state") / "run", Path.home() / ".cache" / "cline-hooks" / "run"))
     return next((path for path in candidates if _is_private_dir(path)), None)
 
 
