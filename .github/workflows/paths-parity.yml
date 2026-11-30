@@ -1,0 +1,16 @@
+name: Tool path files parity
+
+on:
+  pull_request_target:
+    paths:
+      - src/cline_hooks/state/tool_paths.py
+      - src/cline_hooks/state/path_migration.py
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    uses: alexfayers/llm-prompts-ci/.github/workflows/paths-parity.yml@main
+    with:
+      directory: src/cline_hooks/state

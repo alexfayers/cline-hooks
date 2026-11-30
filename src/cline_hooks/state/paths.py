@@ -7,25 +7,34 @@ from pathlib import Path
 
 from platformdirs import user_data_dir
 
-from cline_hooks.state.path_migration import migrate
-from cline_hooks.state.tool_paths import root, tool_dir
+from cline_hooks.state.path_migration import LOCK, migrate
+from cline_hooks.state.tool_paths import old_tool_dir, tool_dir
 
 logger = logging.getLogger("hooks.state.paths")
 
 _TOOL = "cline-hooks"
 _KIND = "state"
+RUN = "run"
+"""The folder in the state folder that may hold the live hook socket and its lock, never copied."""
 
 
-def _shared_state_dir() -> Path:
-    """Return the state folder under the shared root, or the old data directory while the copy to it fails.
+def _state_dir() -> Path:
+    """Return the state folder, or the folder it is copied from while the copy fails.
 
-    The files of the old data directory are copied once, and the old files stay in place.
+    The files of `old_tool_dir` are copied once, else those of the platform data directory from before the shared
+    root. Where `old_tool_dir` is the state folder itself, the platform data directory is copied only while that
+    folder holds nothing but the lock and `RUN`. `RUN` is never copied. The old files stay in place.
     """
-    old = Path(user_data_dir(_TOOL))
     new = tool_dir(_TOOL, _KIND)
-    copies = [(child, new / child.name) for child in sorted(old.iterdir())] if old.is_dir() else []
+    old = old_tool_dir(_TOOL, _KIND)
+    holds_state = False
+    if old == new or not old.is_dir():
+        holds_state = old == new and new.is_dir() and any(entry.name not in {LOCK, RUN} for entry in new.iterdir())
+        old = Path(user_data_dir(_TOOL))
+    children = [] if holds_state or not old.is_dir() else sorted(old.iterdir())
+    copies = [(child, new / child.name) for child in children if child.name != RUN]
     try:
-        failures = migrate(root() / _TOOL, copies)
+        failures = migrate({_KIND: new}, copies)
     except OSError as error:
         failures = {_KIND: str(error)}
     if failures:
@@ -36,8 +45,8 @@ def _shared_state_dir() -> Path:
 
 @cache
 def get_data_dir() -> Path:
-    """Return the data directory for cline-hooks state files: `$CLINE_HOOKS_DATA_DIR`, else under the shared root."""
+    """Return the data directory for cline-hooks state files: `$CLINE_HOOKS_DATA_DIR`, else under the XDG state home."""
     override = os.environ.get("CLINE_HOOKS_DATA_DIR")
-    data_dir = Path(override) if override else _shared_state_dir()
+    data_dir = Path(override) if override else _state_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     return data_dir
