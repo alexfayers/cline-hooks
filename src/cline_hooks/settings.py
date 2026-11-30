@@ -1,16 +1,18 @@
 """Settings read from the environment, then `config.toml`, then the defaults.
 
-Each setting has an environment variable, `CLINE_HOOKS_<NAME>`.
+Only the settings in `ENV_SETTINGS` have an environment variable, `CLINE_HOOKS_<NAME>`.
+Those in `DEPRECATED_ENV` still read theirs where `config.toml` leaves them unset, with a warning.
 """
 
 from __future__ import annotations
 
 import functools
 import logging
+import os
 from pathlib import Path  # ruff: ignore[typing-only-standard-library-import]
 from typing import Any, ClassVar
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, PositiveInt, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -22,6 +24,14 @@ from pydantic_settings import (
 from cline_hooks.state.config_file import ENV_PREFIX, config_file, env_name
 
 logger = logging.getLogger("hooks.settings")
+
+ENV_SETTINGS = frozenset({"frontend", "data_dir"})
+DEPRECATED_ENV = {
+    "push_block_markers": '["<name>", ...]',
+    "max_memory_mb": "<megabytes>",
+    "dev_bin_dir": '"<directory>"',
+}
+_DEFAULT_MAX_MEMORY_MB = 640
 
 
 class _ConfigFileSource(TomlConfigSettingsSource):
@@ -41,10 +51,26 @@ class _ConfigFileSource(TomlConfigSettingsSource):
 
 
 class _EnvSource(EnvSettingsSource):
-    """The environment source, reading only the exact upper-case `CLINE_HOOKS_<NAME>` variable of each setting."""
+    """The environment source, reading only the exact `CLINE_HOOKS_<NAME>` variable of each `ENV_SETTINGS` entry."""
 
     def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:  # ruff: ignore[any-type]
-        return self.env_vars.get(env_name(field_name)), env_name(field_name), False
+        value = self.env_vars.get(env_name(field_name)) if field_name in ENV_SETTINGS else None
+        return value, env_name(field_name), False
+
+
+class _DeprecatedEnvSource(PydanticBaseSettingsSource):
+    """The `CLINE_HOOKS_<NAME>` variable of each `DEPRECATED_ENV` setting that `config.toml` leaves unset."""
+
+    def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:  # ruff: ignore[any-type]
+        return None, env_name(field_name), False
+
+    def __call__(self) -> dict[str, Any]:
+        configured = _ConfigFileSource(self.settings_cls)()
+        values: dict[str, Any] = {}
+        for name in DEPRECATED_ENV.keys() - configured.keys():
+            if raw := os.environ.get(env_name(name)):
+                values[name] = raw.split(",") if name == "push_block_markers" else raw
+        return values
 
 
 class _Dropping(PydanticBaseSettingsSource):
@@ -68,6 +94,14 @@ class Settings(BaseSettings):
 
     dropped: ClassVar[set[str]] = set()
 
+    push_block_markers: tuple[str, ...] = Field(
+        default=(),
+        description="File or directory names. `git push` is blocked in a repo with one of them at or above its root.",
+    )
+    max_memory_mb: PositiveInt = Field(
+        default=_DEFAULT_MAX_MEMORY_MB,
+        description="Data-segment cap in MB for one hook process and its git commands.",
+    )
     frontend: str = Field(
         default="",
         description="The assistant to load. Empty, it is detected from the payload.",
@@ -75,6 +109,10 @@ class Settings(BaseSettings):
     data_dir: Path | None = Field(
         default=None,
         description="Where state files and the log live. Unset, the state folder of cline-hooks.",
+    )
+    dev_bin_dir: Path | None = Field(
+        default=None,
+        description="Directory searched first for `cline-hook` on install, even inside a virtual environment.",
     )
 
     @field_validator("data_dir")
@@ -103,11 +141,24 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Return the sources, the environment before `config.toml`."""
+        """Return the sources, the environment before `config.toml` before the deprecated variables."""
         return (
             _Dropping(settings_cls, _EnvSource(settings_cls)),
             _Dropping(settings_cls, _ConfigFileSource(settings_cls)),
+            _Dropping(settings_cls, _DeprecatedEnvSource(settings_cls)),
         )
+
+
+def deprecation_warnings() -> list[str]:
+    """Return a warning for each set variable in `DEPRECATED_ENV`: to remove it, or to move it to `config.toml`."""
+    configured = _ConfigFileSource(Settings)()
+    return [
+        f"{env_name(name)} is ignored: {config_file()} sets `{name}`, so remove the variable"
+        if name in configured
+        else f"{env_name(name)} is deprecated: set `{name} = {example}` in {config_file()}"
+        for name, example in DEPRECATED_ENV.items()
+        if os.environ.get(env_name(name))
+    ]
 
 
 @functools.cache
@@ -116,12 +167,14 @@ def load_settings() -> Settings:
 
     A setting whose environment or `config.toml` value is unusable gets its default.
     """
+    for warning in deprecation_warnings():
+        logger.warning("%s", warning)
     Settings.dropped = set()
     while True:
         try:
             return Settings()
         except ValidationError as error:
-            from_env = _EnvSource(Settings)()
+            from_env = _EnvSource(Settings)() | _DeprecatedEnvSource(Settings)()
             for problem in error.errors():
                 name = str(problem["loc"][0])
                 source = env_name(name) if name in from_env else str(config_file())

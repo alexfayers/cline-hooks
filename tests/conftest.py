@@ -18,8 +18,8 @@ from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, ge
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.transcript import TranscriptReader
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
-from cline_hooks.settings import load_settings
-from cline_hooks.state.config_file import config_file
+from cline_hooks.settings import DEPRECATED_ENV, load_settings
+from cline_hooks.state.config_file import config_file, env_name
 from cline_hooks.state.paths import get_data_dir
 import cline_hooks.state.store as state_store_module
 
@@ -195,8 +195,10 @@ def isolate_log_file(tmp_path_factory: pytest.TempPathFactory) -> None:
 
 @pytest.fixture(autouse=True)
 def isolate_shared_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Point the shared root, and so `config.toml`, at a throwaway folder."""
+    """Point the shared root, and so `config.toml`, at a throwaway folder, without the deprecated variables."""
     monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path / "llm-prompts"))
+    for name in DEPRECATED_ENV:
+        monkeypatch.delenv(env_name(name), raising=False)
 
 
 @pytest.fixture(autouse=True)

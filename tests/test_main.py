@@ -26,13 +26,13 @@ from cline_hooks._main import (
     _run_hook,
     main,
 )
-from cline_hooks.config import _DEFAULT_MAX_MEMORY_MB
 from cline_hooks.core.frontends import FRONTENDS, FRONTENDS_BY_NAME
 from cline_hooks.core.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.plugins.tracking import TrackingPlugin
+from cline_hooks.settings import _DEFAULT_MAX_MEMORY_MB
 import cline_hooks.state.disabled_plugins as disabled_plugins_module
 from cline_hooks.state.store import session_counts
 from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
@@ -173,8 +173,7 @@ _MB = 1024 * 1024
 def _run_under_cap(code: str) -> subprocess.CompletedProcess[str]:
     """Run Python code in a fresh process after the hook applies its default resource limits."""
     script = f"import subprocess\nfrom cline_hooks._main import _limit_resources\n_limit_resources()\n{code}"
-    env = {key: value for key, value in os.environ.items() if key != "CLINE_HOOKS_MAX_MEMORY_MB"}
-    return subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, env=env, check=False)
+    return subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
 
 
 class ExhaustingPlugin(HooksPlugin):
@@ -239,13 +238,11 @@ class TestResourceLimits:
             for record in caplog.records
         )
 
-    @pytest.mark.parametrize(("env", "megabytes"), [({}, 640), ({"CLINE_HOOKS_MAX_MEMORY_MB": "512"}, 512)])
+    @pytest.mark.parametrize(("config", "megabytes"), [("", 640), ("max_memory_mb = 512", 512)])
     def test_caps_the_data_segment_at_the_configured_size(
-        self, setrlimit: MagicMock, monkeypatch: pytest.MonkeyPatch, env: dict[str, str], megabytes: int
+        self, setrlimit: MagicMock, write_config: Callable[[str], None], config: str, megabytes: int
     ) -> None:
-        monkeypatch.delenv("CLINE_HOOKS_MAX_MEMORY_MB", raising=False)
-        for name, value in env.items():
-            monkeypatch.setenv(name, value)
+        write_config(config)
         _run_main(_TASK_START_PAYLOAD)
         limits = {call.args[0]: call.args[1][0] for call in setrlimit.call_args_list}
         assert limits[resource.RLIMIT_DATA] == megabytes * _MB
@@ -273,8 +270,8 @@ class TestResourceLimits:
         assert "MemoryError" in completed.stderr
 
     @pytest.mark.usefixtures("setrlimit")
-    def test_git_children_map_pack_files_within_the_cap(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("CLINE_HOOKS_MAX_MEMORY_MB", "400")
+    def test_git_children_map_pack_files_within_the_cap(self, write_config: Callable[[str], None]) -> None:
+        write_config("max_memory_mb = 400")
         _run_main(_TASK_START_PAYLOAD)
         completed = subprocess.run(
             ["git", "config", "--get", "core.packedGitLimit"],  # ruff: ignore[start-process-with-partial-path]
@@ -414,6 +411,17 @@ def test_version_flag_prints_the_installed_version(capsys: pytest.CaptureFixture
         main()
     assert excinfo.value.code == 0
     assert capsys.readouterr().out == f"{prog} {version('cline-hooks')}\n"
+
+
+def test_a_subcommand_prints_the_deprecation_warnings(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("CLINE_HOOKS_MAX_MEMORY_MB", "1")
+
+    with patch("sys.argv", ["cline-hook", "plugins"]), pytest.raises(SystemExit):
+        main()
+
+    assert "warning: CLINE_HOOKS_MAX_MEMORY_MB is deprecated" in capsys.readouterr().err
 
 
 def _plugins_output(capsys: pytest.CaptureFixture[str]) -> str:
