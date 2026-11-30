@@ -1,16 +1,17 @@
 """Settings read from the environment, then `config.toml`, then the defaults.
 
-Each setting has an environment variable, `CLINE_HOOKS_<NAME>`.
+Only the settings in `ENV_SETTINGS` have an environment variable, `CLINE_HOOKS_<NAME>`.
 """
 
 from __future__ import annotations
 
 import functools
 import logging
+import os
 from pathlib import Path  # ruff: ignore[typing-only-standard-library-import]
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, PositiveInt, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from pydantic.config import JsonDict
 
 logger = logging.getLogger("hooks.settings")
+
+_DEFAULT_MAX_MEMORY_MB = 640
 
 
 def _env(name: str) -> JsonDict:
@@ -48,10 +51,11 @@ class _ConfigFileSource(TomlConfigSettingsSource):
 
 
 class _EnvSource(EnvSettingsSource):
-    """The environment source, reading only the exact upper-case `CLINE_HOOKS_<NAME>` variable of each setting."""
+    """The environment source, reading only the exact `CLINE_HOOKS_<NAME>` variable of each `ENV_SETTINGS` entry."""
 
     def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:  # ruff: ignore[any-type]
-        return self.env_vars.get(env_name(field_name)), env_name(field_name), False
+        value = self.env_vars.get(env_name(field_name)) if field_name in ENV_SETTINGS else None
+        return value, env_name(field_name), False
 
 
 class _Dropping(PydanticBaseSettingsSource):
@@ -75,6 +79,14 @@ class Settings(BaseSettings):
 
     dropped: ClassVar[set[str]] = set()
 
+    push_block_markers: tuple[str, ...] = Field(
+        default=(),
+        description="File or directory names. `git push` is blocked in a repo with one of them at or above its root.",
+    )
+    max_memory_mb: PositiveInt = Field(
+        default=_DEFAULT_MAX_MEMORY_MB,
+        description="Data-segment cap in MB for one hook process and its git commands.",
+    )
     server: bool = Field(
         default=False,
         description="Send each hook event on Linux to the hook server, which `cline-hook` starts where none runs.",
@@ -89,6 +101,10 @@ class Settings(BaseSettings):
         default=None,
         description="Where state files and the log live. Unset, the state folder of cline-hooks.",
         json_schema_extra=_env("data_dir"),
+    )
+    dev_bin_dir: Path | None = Field(
+        default=None,
+        description="Directory searched first for `cline-hook` on install, even inside a virtual environment.",
     )
 
     @field_validator("server", mode="before")
@@ -124,12 +140,27 @@ class Settings(BaseSettings):
         )
 
 
+ENV_SETTINGS = frozenset(
+    name
+    for name, field in Settings.model_fields.items()
+    if isinstance(field.json_schema_extra, dict) and "env" in field.json_schema_extra
+)
+
+
+def _warn_ignored_variables() -> None:
+    """Warn about each set variable of a setting outside `ENV_SETTINGS`."""
+    for name in Settings.model_fields.keys() - ENV_SETTINGS:
+        if os.environ.get(env_name(name)):
+            logger.warning("ignoring %s: set `%s` in %s", env_name(name), name, config_file())
+
+
 @functools.cache
 def load_settings() -> Settings:
     """Return the settings, read once per process.
 
     A setting whose environment or `config.toml` value is unusable gets its default.
     """
+    _warn_ignored_variables()
     Settings.dropped = set()
     while True:
         try:
@@ -144,5 +175,5 @@ def load_settings() -> Settings:
 
 
 def settings_schema() -> dict[str, Any]:
-    """Return the JSON schema of the settings, with the environment variable of each one."""
+    """Return the JSON schema of the settings, with the environment variable of each one that has one."""
     return Settings.model_json_schema()

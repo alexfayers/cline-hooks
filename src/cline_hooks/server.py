@@ -211,7 +211,11 @@ def _run_request(request: dict[str, Any]) -> int:
         The hook's exit status.
     """
     from cline_hooks import _main  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.state.paths import get_data_dir  # ruff: ignore[import-outside-top-level]
 
+    load_settings.cache_clear()
+    get_data_dir.cache_clear()
     sys.stdin = io.StringIO(request["stdin"])
     logging.root.handlers.clear()
     _main._configure_logging()  # ruff: ignore[private-member-access]

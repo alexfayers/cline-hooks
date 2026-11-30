@@ -15,22 +15,14 @@ def agent_teams_enabled() -> bool:
 
 
 def get_push_block_markers() -> tuple[str, ...]:
-    """Return directory/file names marking a workspace where `git push` is blocked.
+    """Return directory/file names marking a workspace where `git push` is blocked, empty unless configured."""
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
 
-    Read from CLINE_HOOKS_PUSH_BLOCK_MARKERS (comma-separated), empty by default so
-    the guard is opt-in and build-system-agnostic.
-    """
-    raw = os.environ.get("CLINE_HOOKS_PUSH_BLOCK_MARKERS", "")
-    return tuple(marker.strip() for marker in raw.split(",") if marker.strip())
-
-
-_DEFAULT_MAX_MEMORY_MB = 640
+    return tuple(marker.strip() for marker in load_settings().push_block_markers if marker.strip())
 
 
 def get_max_memory_mb() -> int:
-    """Return the data-segment (private writable memory) cap for one hook process, in megabytes.
+    """Return the data-segment (private writable memory) cap for one hook process, in megabytes."""
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
 
-    Read from CLINE_HOOKS_MAX_MEMORY_MB, 640 by default or when not a positive integer.
-    """
-    raw = os.environ.get("CLINE_HOOKS_MAX_MEMORY_MB", "")
-    return int(raw) if raw.isdigit() and int(raw) > 0 else _DEFAULT_MAX_MEMORY_MB
+    return load_settings().max_memory_mb
