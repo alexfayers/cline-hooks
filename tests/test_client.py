@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from cline_hooks.state.tool_paths import tool_dir
 from tests.test_server import FIXTURES_DIR, Server, wait_for
 
 if TYPE_CHECKING:
@@ -73,7 +72,7 @@ def test_a_spawned_server_binds_in_the_state_folder_of_the_client(client: Client
     try:
         client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME=env["LLM_PROMPTS_HOME"])
 
-        assert (tool_dir("cline-hooks", "state", tmp_path / "h") / "run" / "hook.sock").exists()
+        assert (tmp_path / "h" / "cline-hooks" / "state" / "run" / "hook.sock").exists()
     finally:
         subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
@@ -204,3 +203,15 @@ def test_a_deleted_working_directory_runs_the_event_in_process(client: Client, t
     expected = run("0")
 
     assert _outcome(run("1")) == _outcome(expected)
+
+
+def test_a_spawned_server_binds_in_the_xdg_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
+    state_home = tmp_path / "state"
+    env = {key: value for key, value in client.env.items() if key not in {"XDG_RUNTIME_DIR", "LLM_PROMPTS_HOME"}}
+    env["XDG_STATE_HOME"] = str(state_home)
+    try:
+        client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME="", XDG_STATE_HOME=str(state_home))
+
+        assert (state_home / "cline-hooks" / "run" / "hook.sock").exists()
+    finally:
+        subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)

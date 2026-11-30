@@ -2,8 +2,8 @@
 
 | Variable | Effect |
 |----------|--------|
-| `CLINE_HOOKS_DATA_DIR` | Where state files and `cline-hooks.log` live. Unset, it is `cline-hooks/state` under the shared root that `src/cline_hooks/state/tool_paths.py` picks. The first run copies the old platform data directory there and keeps the old files. The log rotates at `_LOG_MAX_BYTES` and keeps `_LOG_BACKUP_COUNT` backups (`src/cline_hooks/_main.py`). |
-| `LLM_PROMPTS_HOME` | The root shared with llm-prompts and mcp-memory, one folder per tool. |
+| `CLINE_HOOKS_DATA_DIR` | Where state files and `cline-hooks.log` live. Unset, it is `~/.local/state/cline-hooks` (`$XDG_STATE_HOME/cline-hooks` where that is set), or `cline-hooks/state` under `LLM_PROMPTS_HOME` where that is set (`src/cline_hooks/state/tool_paths.py`). The first run copies the old data directory there and keeps the old files. The log rotates at `_LOG_MAX_BYTES` and keeps `_LOG_BACKUP_COUNT` backups (`src/cline_hooks/_main.py`). |
+| `LLM_PROMPTS_HOME` | Replaces the XDG folders with one root shared with llm-prompts and mcp-memory, one folder per tool and kind. |
 | `CLINE_HOOKS_FRONTEND` | The assistant to load. Unset, it is detected from the payload. |
 | `CLINE_HOOKS_PUSH_BLOCK_MARKERS` | Comma-separated file or directory names. `git push` is blocked in a repo with one of them at or above its root. Unset, the push block is off. |
 | `CLINE_HOOKS_MAX_MEMORY_MB` | Data-segment cap (`RLIMIT_DATA`) in MB for one hook process and its git commands. The default is in `src/cline_hooks/config.py`. A hook that runs out of memory or CPU time allows the tool call. |
