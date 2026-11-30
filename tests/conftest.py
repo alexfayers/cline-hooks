@@ -18,6 +18,7 @@ from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, ge
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.transcript import TranscriptReader
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.settings import load_settings
 from cline_hooks.state.config_file import config_file
 from cline_hooks.state.paths import get_data_dir
 import cline_hooks.state.store as state_store_module
@@ -193,23 +194,25 @@ def isolate_log_file(tmp_path_factory: pytest.TempPathFactory) -> None:
 
 
 @pytest.fixture(autouse=True)
+def isolate_shared_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Point the shared root, and so `config.toml`, at a throwaway folder."""
+    monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path / "llm-prompts"))
+
+
+@pytest.fixture(autouse=True)
 def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Redirect all state files to tmp_path and set default protocol."""
     monkeypatch.setenv("CLINE_HOOKS_DATA_DIR", str(tmp_path))
     get_data_dir.cache_clear()
     get_data_dir()
+    load_settings.cache_clear()
     mocker.patch.dict(state_store_module._pending, clear=True)
     mocker.patch.object(core_state_module, "_context", core_state_module._HookContext())
     mocker.patch.dict(os.environ, {"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": ""})
     set_protocol(CanonicalProtocol())
     yield
     get_data_dir.cache_clear()
-
-
-@pytest.fixture(autouse=True)
-def isolate_shared_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Point the shared root, and so `config.toml`, at a throwaway folder."""
-    monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path / "llm-prompts"))
+    load_settings.cache_clear()
 
 
 @pytest.fixture(autouse=True)

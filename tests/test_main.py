@@ -33,6 +33,8 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributio
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.plugins.tracking import TrackingPlugin
+from cline_hooks.settings import load_settings
+from cline_hooks.state.config_file import env_name
 import cline_hooks.state.disabled_plugins as disabled_plugins_module
 from cline_hooks.state.store import session_counts
 from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
@@ -647,11 +649,30 @@ class TestSessionCounts:
         assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 1}
 
 
+@pytest.mark.parametrize("module", ["cline_hooks._main", "cline_hooks.__main__"])
+def test_importing_the_hook_does_not_import_pydantic_settings(module: str) -> None:
+    script = f"import {module}\nimport sys\nassert 'pydantic_settings' not in sys.modules"
+
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_settings_warning_while_logging_starts_goes_to_the_log(tmp_path: Path) -> None:
+    env = {**os.environ, "CLINE_HOOKS_DATA_DIR": str(tmp_path), env_name("server"): "maybe"}
+    script = "from cline_hooks._main import _configure_logging\n_configure_logging()"
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=False)
+
+    assert (result.returncode, result.stderr) == (0, "")
+    assert "ignoring server" in (tmp_path / "cline-hooks.log").read_text(encoding="utf-8")
+
+
 class TestServerEnabled:
     @pytest.fixture(autouse=True)
     def _linux_without_server_variable(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("sys.platform", "linux")
-        monkeypatch.delenv("CLINE_HOOKS_SERVER", raising=False)
+        monkeypatch.delenv(env_name("server"), raising=False)
 
     @pytest.mark.parametrize(("text", "expected"), [("server = true\n", True), ("server = false\n", False)])
     def test_reads_the_config_file(self, text: str, expected: bool, write_config: Callable[[str], None]) -> None:
@@ -688,3 +709,27 @@ class TestServerEnabled:
             write_config(text)
 
         assert _server_enabled() is False
+
+    @pytest.mark.parametrize("text", ['server = "true"\n', "server = 1\n"])
+    def test_accepts_what_the_settings_accept(self, text: str, write_config: Callable[[str], None]) -> None:
+        write_config(text)
+
+        assert _server_enabled() is load_settings().server is True
+
+    def test_rejects_a_float_as_the_settings_do(self, write_config: Callable[[str], None]) -> None:
+        write_config("server = 1.0\n")
+
+        assert _server_enabled() is load_settings().server is False
+
+    def test_ignores_a_lower_case_variable_as_the_settings_do(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv(env_name("server").lower(), "1")
+
+        assert _server_enabled() is load_settings().server is False
+
+    @pytest.mark.parametrize(("variable", "expected"), [("yes", True), ("off", False), ("y", False)])
+    def test_reads_the_environment_as_the_settings_do(
+        self, variable: str, expected: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv(env_name("server"), variable)
+
+        assert _server_enabled() is load_settings().server is expected

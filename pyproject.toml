@@ -12,6 +12,7 @@ dependencies = [
     "platformdirs",
     "pluggy>=1.6.0",
     "pydantic>=2",
+    "pydantic-settings>=2.16.3",
 ]
 
 [project.scripts]

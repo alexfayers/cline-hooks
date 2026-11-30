@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 import socket
+from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 from platformdirs import user_data_dir
@@ -10,6 +11,9 @@ import pytest
 
 from cline_hooks.server import socket_dir
 from cline_hooks.state.paths import get_data_dir
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @pytest.fixture
@@ -92,6 +96,15 @@ def test_a_failed_copy_is_tried_again_by_the_next_run(home: Path, monkeypatch: p
         assert get_data_dir() == old
 
     assert (get_data_dir() / "hook-state.json").read_text(encoding="utf-8") == "old"
+
+
+def test_the_data_dir_setting_in_the_config_file_sets_the_data_dir(
+    home: Path, write_config: Callable[[str], None]
+) -> None:
+    override = home / "from-file"
+    write_config(f'data_dir = "{override}"')
+
+    assert get_data_dir() == override
 
 
 @pytest.fixture
