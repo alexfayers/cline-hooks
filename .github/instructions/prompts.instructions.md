@@ -9,7 +9,7 @@ excludeAgent: "cloud-agent"
 
 - Write terse RFC 2119 bullets. Flag filler, justification and restatement.
 - Use MUST or MUST NOT for an absolute requirement, SHOULD or SHOULD NOT for a default with valid exceptions, and MAY for a free choice.
-- Flag content specific to one person, repo or task. It belongs in memory.
+- Flag any line that does not hold for any repo, tool and user. Anything specific to one person, repo or task belongs in memory.
 
 ## Placement
 
