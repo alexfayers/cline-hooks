@@ -27,6 +27,7 @@ import time
 import traceback
 from typing import Any, NoReturn
 
+from cline_hooks.state.paths import RUN
 from cline_hooks.state.tool_paths import tool_dir
 
 logger = logging.getLogger("hooks.server")
@@ -60,6 +61,7 @@ _SPAWN_ENV_KEYS = (
     "VIRTUAL_ENV",
     "LLM_PROMPTS_HOME",
     "XDG_DATA_HOME",
+    "XDG_STATE_HOME",
 )
 _served_agent_pid: list[int] = []
 
@@ -85,7 +87,7 @@ def socket_dir() -> Path | None:
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     candidates = [Path(runtime) / "cline-hooks"] if runtime else []
-    candidates.extend((tool_dir("cline-hooks", "state") / "run", Path.home() / ".cache" / "cline-hooks" / "run"))
+    candidates.extend((tool_dir("cline-hooks", "state") / RUN, Path.home() / ".cache" / "cline-hooks" / RUN))
     return next((path for path in candidates if _is_private_dir(path)), None)
 
 
