@@ -6,6 +6,8 @@ import re
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.plugin import HooksPlugin, hookimpl, hookspec
+from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.handlers.commands import CommandRule, _split_git_words
 from cline_hooks.plugins.build_tools import is_build_invocation
 
@@ -424,6 +426,14 @@ class CommandRulesSpec:
         raise NotImplementedError
 
 
+def _read_instead() -> str:
+    """Return how to read a file without cat, head or tail, in the active frontend's words."""
+    protocol = get_protocol()
+    if CanonicalTool.READ in protocol.tool_map.values():
+        return f"the {protocol.native_tool_name(CanonicalTool.READ)} tool"
+    return "`sed -n p <file>`"
+
+
 class CommandRulesPlugin(HooksPlugin):
     """Standard shell-safety command rules (rm -f, commit messages, build output)."""
 
@@ -438,6 +448,8 @@ class CommandRulesPlugin(HooksPlugin):
             standalone true/echo.
         """
         # Update prompts/shared/rules/hooks.md if these command rules change.
+        read_instead = _read_instead()
+        one_line_commit = 'git commit -m "<one line>"'
         return [
             CommandRule(
                 command="rm",
@@ -446,52 +458,55 @@ class CommandRulesPlugin(HooksPlugin):
             ),
             CommandRule(
                 command="git",
-                message="Commit messages MUST be single-line with no body.",
+                message=f"Commit messages MUST be single-line with no body. MUST run `{one_line_commit}`.",
                 validator=validate_git_commit_message,
             ),
             CommandRule(
                 command="git",
-                message="MUST NOT read the commit message from a file (-F, --file) - MUST use an inline message.",
+                message=f"MUST NOT read the commit message from a file (-F, --file). MUST run `{one_line_commit}`.",
                 validator=validate_git_commit_file_message,
             ),
             CommandRule(
                 command="git",
-                message="A commit message MUST NOT claim that the build, tests, checks or CI pass.",
+                message=(
+                    "A commit message MUST NOT claim that the build, tests, checks or CI pass. "
+                    f"MUST remove the claim and run `{one_line_commit}`."
+                ),
                 validator=validate_git_commit_pass_claim,
             ),
             CommandRule(
                 command="git",
-                message="A commit message MUST NOT list test names.",
+                message=f"A commit message MUST NOT list test names. MUST remove them and run `{one_line_commit}`.",
                 validator=validate_git_commit_test_name,
             ),
             CommandRule(
                 command="cat",
-                message="MUST read files with the Read tool, not cat.",
+                message=f"MUST read files with {read_instead}, not cat.",
                 validator=_is_standalone,
             ),
             CommandRule(
                 command="grep",
-                message="MUST NOT filter build output with grep - MUST capture the full output.",
+                message=f"MUST NOT filter build output with grep - MUST read the whole log with {read_instead}.",
                 validator=_filters_build_output,
             ),
             CommandRule(
                 command="head",
-                message="MUST NOT filter build output with head - MUST capture the full output.",
+                message=f"MUST NOT filter build output with head - MUST read the whole log with {read_instead}.",
                 validator=_filters_build_output,
             ),
             CommandRule(
                 command="head",
-                message="MUST read files with the Read tool, not head.",
+                message=f"MUST read files with {read_instead}, not head.",
                 validator=_is_standalone,
             ),
             CommandRule(
                 command="tail",
-                message="MUST NOT filter build output with tail - MUST capture the full output.",
+                message=f"MUST NOT filter build output with tail - MUST read the whole log with {read_instead}.",
                 validator=_filters_build_output,
             ),
             CommandRule(
                 command="tail",
-                message="MUST read files with the Read tool, not tail.",
+                message=f"MUST read files with {read_instead}, not tail.",
                 validator=_is_standalone_tail,
             ),
             *(

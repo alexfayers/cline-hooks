@@ -5,11 +5,20 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.core.plugin import collect_contributions
+from cline_hooks.core.protocol import set_protocol
+from cline_hooks.frontends.antigravity.protocol import AntigravityProtocol
+from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
+from cline_hooks.frontends.kiro.protocol import KiroProtocol
+from cline_hooks.frontends.opencode.protocol import OpencodeProtocol
+from cline_hooks.frontends.pi.protocol import PiProtocol
 from cline_hooks.handlers.commands import CommandRule, check_rules, extract_commands, parse_command
+from cline_hooks.plugins.build_tools import BuildToolsPlugin
 from cline_hooks.plugins.command_rules import CommandRulesPlugin, CommandRulesSpec
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from cline_hooks.core.protocol import Protocol
 
 
 @pytest.fixture
@@ -41,7 +50,7 @@ class TestCommandRulesPluginGitCommitMessageRule:
         violated = check_rules(commands, rules)
         assert violated is not None
         assert violated.command == "git"
-        assert violated.message == "Commit messages MUST be single-line with no body."
+        assert violated.message.startswith("Commit messages MUST be single-line with no body.")
 
 
 def _violated(rules: list[CommandRule], command: str) -> CommandRule | None:
@@ -148,7 +157,7 @@ class TestCommandRulesPluginCommitMessageContentRule:
     def test_commit_message_read_from_a_file_is_blocked(self, rules: list[CommandRule], command: str) -> None:
         violated = _violated(rules, command)
         assert violated is not None
-        assert "inline message" in violated.message
+        assert 'git commit -m "<one line>"' in violated.message
 
     @pytest.mark.parametrize("command", ["git log -F pattern", "git commit -m '-Fix the parser'", "git commit -mF"])
     def test_other_uses_of_the_file_flag_letter_are_allowed(self, rules: list[CommandRule], command: str) -> None:
@@ -240,3 +249,49 @@ class TestCommandRulesPluginInlineJsonRule:
         self, rules: list[CommandRule], command: str
     ) -> None:
         assert _violated(rules, command) is None
+
+
+class TestBlockMessagesNameAnAlternative:
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("cat file.txt", "the Read tool"),
+            ("head -n 5 file.txt", "the Read tool"),
+            ("tail -n 5 file.txt", "the Read tool"),
+            ("just build > b.log; grep x b.log", "the Read tool"),
+            ("git commit -m 'a\nb'", 'git commit -m "<one line>"'),
+            ("git commit -F m.txt", 'git commit -m "<one line>"'),
+            ("git commit -m 'fix: all tests pass'", 'git commit -m "<one line>"'),
+            ("git commit -m 'fix: test_foo'", 'git commit -m "<one line>"'),
+            ("just build > b.log; tail b.log", "the Read tool"),
+        ],
+    )
+    def test_message_names_the_frontend_tool_or_command(
+        self, use_plugins: Callable[..., None], command: str, expected: str
+    ) -> None:
+        set_protocol(ClaudeCodeProtocol())
+        use_plugins(CommandRulesPlugin(), BuildToolsPlugin())
+        rules = [rule for rules in collect_contributions(CommandRulesSpec.command_rules, list) for rule in rules]
+        violated = _violated(rules, command)
+        assert violated is not None
+        assert expected in violated.message
+
+    @pytest.mark.parametrize(
+        ("protocol", "tool_name"),
+        [
+            (ClaudeCodeProtocol, "Read"),
+            (PiProtocol, "read"),
+            (AntigravityProtocol, "view_file"),
+            (KiroProtocol, "read"),
+            (OpencodeProtocol, "read"),
+        ],
+    )
+    def test_read_message_uses_the_native_tool_name(
+        self, use_plugins: Callable[..., None], protocol: type[Protocol], tool_name: str
+    ) -> None:
+        set_protocol(protocol())
+        use_plugins(CommandRulesPlugin())
+        rules = [rule for rules in collect_contributions(CommandRulesSpec.command_rules, list) for rule in rules]
+        violated = _violated(rules, "cat file.txt")
+        assert violated is not None
+        assert f"the {tool_name} tool" in violated.message

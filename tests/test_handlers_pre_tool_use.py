@@ -161,7 +161,7 @@ class TestHeadTailBlock:
     def test_head_standalone_is_blocked(self) -> None:
         result = _run("execute_command", {"command": "head -n 10 file.txt"})
         assert result is not None
-        assert "Read tool" in cast("str", result.get("errorMessage", ""))
+        assert "sed -n" in cast("str", result.get("errorMessage", ""))
 
     def test_head_piped_to_non_build_not_blocked(self) -> None:
         result = _run("execute_command", {"command": "ls | head"})
@@ -170,7 +170,7 @@ class TestHeadTailBlock:
     def test_tail_standalone_is_blocked(self) -> None:
         result = _run("execute_command", {"command": "tail -n 20 file.log"})
         assert result is not None
-        assert "Read tool" in cast("str", result.get("errorMessage", ""))
+        assert "sed -n" in cast("str", result.get("errorMessage", ""))
 
     def test_tail_follow_without_build_not_blocked(self) -> None:
         result = _run("execute_command", {"command": "tail -f service.log"})
@@ -213,7 +213,8 @@ class TestBuildOutputFilterScope:
     def test_filter_reading_redirected_build_log_is_blocked(self, command: str, filter_name: str) -> None:
         result = _run("execute_command", {"command": command})
         assert result is not None
-        expected = f"MUST NOT filter build output with {filter_name} - MUST capture the full output."
+        read_instead = "`sed -n p <file>`"
+        expected = f"MUST NOT filter build output with {filter_name} - MUST read the whole log with {read_instead}."
         assert result.get("errorMessage") == expected
 
 
@@ -221,7 +222,7 @@ class TestCatBlock:
     def test_standalone_cat_is_blocked(self) -> None:
         result = _run("execute_command", {"command": "cat /path/to/file.py"})
         assert result is not None
-        assert "Read tool" in cast("str", result.get("errorMessage", ""))
+        assert "sed -n" in cast("str", result.get("errorMessage", ""))
 
     def test_cat_piped_to_other_command_is_allowed(self) -> None:
         result = _run("execute_command", {"command": "cat file.json | python3 -c 'import json'"})

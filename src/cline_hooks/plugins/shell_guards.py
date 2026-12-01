@@ -115,13 +115,18 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
             parameters = cast("dict[str, JsonValue]", kwargs.get("parameters") or {})
             return HookResult(updated_input={**parameters, "command": scoped})
         logger.debug("Blocked oversized recursive search")
+        search_instead = {
+            "find": "find <directory> -name <pattern>",
+            "fd": "fd <pattern> <directory>",
+            "fdfind": "fdfind <pattern> <directory>",
+        }.get(scope.tool, "rg <pattern> <directory>")
         return HookResult(
             block=(
                 f"`{scope.tool}` would recursively search `{', '.join(scope.roots)}`, which is the "
                 f"filesystem root, the home directory, or a tree over {MAX_SCAN_ENTRIES:,} entries or "
                 f"{MAX_SCAN_SECONDS}s to list. MUST narrow the search path to the specific repo or "
                 f"package directory you need, or bound the depth (e.g. `find -maxdepth 2`, "
-                f"`rg --max-depth 2`)."
+                f"`rg --max-depth 2`). MUST run `{search_instead}`."
             )
         )
     return None
