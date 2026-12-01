@@ -65,7 +65,9 @@ class AntigravityEditWriteParams(ToolParams):
     path: str | None = Field(default=None, validation_alias="TargetFile")
     diff: str | None = None
 
-    _diff = model_validator(mode="before")(diff_envelope("ReplacementContent", "CodeContent"))
+    _diff = model_validator(mode="before")(
+        diff_envelope("ReplacementContent", "CodeContent", search_key="TargetContent")
+    )
 
 
 class AntigravityShellParams(ToolParams):

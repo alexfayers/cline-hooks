@@ -123,7 +123,9 @@ class ClaudeCodeEditWriteParams(ToolParams):
     path: str | None = Field(default=None, validation_alias=AliasChoices("file_path", "notebook_path"))
     diff: str | None = None
 
-    _diff = model_validator(mode="before")(diff_envelope("new_string", "content", "new_source"))
+    _diff = model_validator(mode="before")(
+        diff_envelope("new_string", "content", "new_source", search_key="old_string")
+    )
 
 
 class ClaudeCodeShellParams(ToolParams):
