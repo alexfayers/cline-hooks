@@ -647,6 +647,28 @@ class TestSessionCounts:
         assert session_counts("task-1")["plugins"] == {"Talker:TaskStart": 1}
 
 
+@pytest.mark.parametrize("module", ["cline_hooks._main", "cline_hooks.__main__"])
+def test_importing_the_hook_does_not_import_pydantic_settings(module: str) -> None:
+    script = f"import {module}\nimport sys\nassert 'pydantic_settings' not in sys.modules"
+
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_settings_warning_while_logging_starts_goes_to_the_log(tmp_path: Path) -> None:
+    config = tmp_path / "shared" / "cline-hooks" / "config" / "config.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text("frontend = 5\n", encoding="utf-8")
+    env = {**os.environ, "CLINE_HOOKS_DATA_DIR": str(tmp_path), "LLM_PROMPTS_HOME": str(tmp_path / "shared")}
+    script = "from cline_hooks._main import _configure_logging\n_configure_logging()"
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=False)
+
+    assert (result.returncode, result.stderr) == (0, "")
+    assert "ignoring frontend" in (tmp_path / "cline-hooks.log").read_text(encoding="utf-8")
+
+
 class TestServerEnabled:
     @pytest.fixture(autouse=True)
     def _linux_without_server_variable(self, monkeypatch: pytest.MonkeyPatch) -> None:

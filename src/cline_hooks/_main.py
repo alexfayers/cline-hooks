@@ -4,7 +4,7 @@ import argparse
 import contextlib
 from importlib.metadata import version
 import logging
-from logging.handlers import RotatingFileHandler
+from logging.handlers import MemoryHandler, RotatingFileHandler
 import os
 import resource
 import signal
@@ -70,18 +70,22 @@ logger = logging.getLogger("hooks")
 
 
 def _configure_logging() -> None:
-    """Send all log records to the rotating cline-hooks log file."""
+    """Send all log records to the rotating cline-hooks log file, including those logged while finding it."""
+    held = MemoryHandler(capacity=sys.maxsize)
+    logging.root.addHandler(held)
+    try:
+        log_file = get_data_dir() / "cline-hooks.log"
+    finally:
+        logging.root.removeHandler(held)
     logging.basicConfig(
         level=logging.DEBUG,
-        handlers=[
-            RotatingFileHandler(
-                get_data_dir() / "cline-hooks.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUP_COUNT
-            )
-        ],
+        handlers=[RotatingFileHandler(log_file, maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUP_COUNT)],
         format="%(asctime)s %(levelname)s %(name)s[%(context)s]: %(message)s",
         datefmt="%Y-%m-%dT%H:%M:%S",
     )
     logging.root.handlers[0].addFilter(_invocation_filter)
+    held.setTarget(logging.root.handlers[0])
+    held.close()
 
 
 class _CpuTimeExceededError(BaseException):

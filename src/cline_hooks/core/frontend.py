@@ -135,13 +135,19 @@ def frontend(  # ruff: ignore[too-many-arguments]
     return decorator
 
 
+def _configured_frontend() -> str:
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
+
+    return load_settings().frontend
+
+
 def select_protocol(payload: RawPayload) -> type[Protocol]:
     """Return the protocol of the frontend the environment names, else the one that detects this payload.
 
     Returns:
         The protocol, or the default frontend's where nothing claims the payload.
     """
-    name = payload.env.get(FRONTEND_ENV_KEY, "")
+    name = payload.env.get(FRONTEND_ENV_KEY) or _configured_frontend()
     package = name.replace("-", "_")
     if package in {module.name for module in pkgutil.iter_modules(cline_hooks.frontends.__path__)}:
         importlib.import_module(f"cline_hooks.frontends.{package}")
