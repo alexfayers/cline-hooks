@@ -76,7 +76,7 @@
 | src/cline\_hooks/plugins/build\_tools.py                |       51 |        1 |       16 |        0 |     99% |        30 |
 | src/cline\_hooks/plugins/checkout\_lock.py              |      127 |        5 |       40 |        4 |     95% |73-74, 129, 130-\>125, 132, 154 |
 | src/cline\_hooks/plugins/command\_rules.py              |      223 |        7 |       90 |        5 |     96% |31-\>25, 151, 222, 285, 320-321, 344, 424 |
-| src/cline\_hooks/plugins/context\_usage.py              |      103 |        1 |       40 |        1 |     99% |       218 |
+| src/cline\_hooks/plugins/context\_usage.py              |      102 |        1 |       40 |        1 |     99% |       216 |
 | src/cline\_hooks/plugins/delegation.py                  |       93 |        1 |       42 |        1 |     99% |       204 |
 | src/cline\_hooks/plugins/ecosystem.py                   |       52 |        1 |       14 |        1 |     97% |44, 137-\>139 |
 | src/cline\_hooks/plugins/file\_structure.py             |       39 |        5 |       12 |        2 |     86% |58, 63, 67-69 |
@@ -114,7 +114,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6591** |  **519** | **1782** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6590** |  **519** | **1782** |  **107** | **91%** |           |
 
 
 ## Setup coverage badge
