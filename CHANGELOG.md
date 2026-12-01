@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/alexfayers/cline-hooks/compare/v0.8.0...v0.9.0) (2026-12-01)
+
+
+### Features
+
+* move the state folder to ~/.local/state ([#328](https://github.com/alexfayers/cline-hooks/issues/328)) ([c6c6792](https://github.com/alexfayers/cline-hooks/commit/c6c6792adc5a7b0d3aa944f8c46ec38a689bc280))
+* read the server switch from config.toml ([#327](https://github.com/alexfayers/cline-hooks/issues/327)) ([036d24b](https://github.com/alexfayers/cline-hooks/commit/036d24bb3ff65366cf49210cdfb9aafaf5aff74e))
+* report the paths each pi shell call changed to post-call plugins ([#312](https://github.com/alexfayers/cline-hooks/issues/312)) ([7fd244d](https://github.com/alexfayers/cline-hooks/commit/7fd244d3e0e450203e8c4f1c6ce729472380ea15))
+
+
+### Bug Fixes
+
+* check the TS bridge values against the Python protocol ([#323](https://github.com/alexfayers/cline-hooks/issues/323)) ([37076e7](https://github.com/alexfayers/cline-hooks/commit/37076e77d8fa54e3ace04114dea482c640119665))
+* fall back to the state folder for the hook socket ([#326](https://github.com/alexfayers/cline-hooks/issues/326)) ([27510e7](https://github.com/alexfayers/cline-hooks/commit/27510e705a69d8c59770f79f3ca6d8cabff69bdf))
+* make served hook calls behave like in-process calls ([#317](https://github.com/alexfayers/cline-hooks/issues/317)) ([3dac288](https://github.com/alexfayers/cline-hooks/commit/3dac288a3637f1059511d38fe42a82acc48a2ec7))
+
+
+### Miscellaneous Chores
+
+* sync shared files from llm-prompts-ci ([#313](https://github.com/alexfayers/cline-hooks/issues/313)) ([5c8194a](https://github.com/alexfayers/cline-hooks/commit/5c8194a092a45ce7ceb6b6c01699373910f9d678))
+* sync shared files from llm-prompts-ci ([#318](https://github.com/alexfayers/cline-hooks/issues/318)) ([eb7f6a0](https://github.com/alexfayers/cline-hooks/commit/eb7f6a0738270d233437fa4788a9dabf361811eb))
+* sync shared files from llm-prompts-ci ([#330](https://github.com/alexfayers/cline-hooks/issues/330)) ([e7319a0](https://github.com/alexfayers/cline-hooks/commit/e7319a047bc5ff561b7948f92bf1bf06b2af8e8d))
+* sync shared files from llm-prompts-ci ([#332](https://github.com/alexfayers/cline-hooks/issues/332)) ([ad218f2](https://github.com/alexfayers/cline-hooks/commit/ad218f25bfad0165c601db4e8c98babd461fcf6c))
+
 ## [0.8.0](https://github.com/alexfayers/cline-hooks/compare/v0.7.1...v0.8.0) (2026-11-30)
 
 
