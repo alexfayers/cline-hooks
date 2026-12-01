@@ -144,14 +144,14 @@ class TestHandlePostToolUse:
 
 
 class TestPostToolUseContextNudge:
-    def test_info_note_fires_on_tool_use(self, stub_transcript: StubTranscriptT) -> None:
-        stub_transcript(tokens=150_000)
+    def test_note_fires_on_tool_use(self, stub_transcript: StubTranscriptT) -> None:
+        stub_transcript(tokens=310_000)
         hook = _make_hook("Read", transcript_path="session.jsonl")
         result = _run(hook)
         assert result is not None
         context = cast("str", result.get("contextModification", ""))
         assert "CONTEXT STATUS" in context
-        assert "150,000" in context
+        assert "310,000" in context
 
     def test_no_nudge_when_no_transcript_path(self) -> None:
         hook = _make_hook("Read")
@@ -165,8 +165,8 @@ class TestPostToolUseContextNudge:
         assert result is None
 
     def test_band_already_claimed_by_user_prompt_submit_does_not_refire(self, stub_transcript: StubTranscriptT) -> None:
-        stub_transcript(tokens=155_000)
-        context_note("task-1", 150_000)
+        stub_transcript(tokens=315_000)
+        context_note("task-1", 310_000)
         hook = _make_hook("Read", transcript_path="session.jsonl")
         result = _run(hook)
         assert result is None
@@ -183,13 +183,13 @@ class TestPostToolUseContextWindow:
             "tool_input": {"path": "a.py"},
             "tool_response": {"success": True, "result": "x"},
             "context_window": 1_000_000,
-            "context_tokens": 210_000,
+            "context_tokens": 310_000,
         }
         hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
         assert isinstance(hook, HookInputPostToolUse)
         result = _run(hook)
         assert result is not None
-        assert "210,000 / 500,000 tokens (42.0%)" in cast("str", result.get("contextModification", ""))
+        assert "310,000 / 500,000 tokens (62.0%)" in cast("str", result.get("contextModification", ""))
 
 
 class TestPostToolUseContextNudgeSubagent:
@@ -212,16 +212,16 @@ class TestPostToolUseContextNudgeSubagent:
         assert "CONTEXT STATUS" not in context
 
     def test_main_session_nudge_unchanged(self, stub_transcript: StubTranscriptT) -> None:
-        stub_transcript(tokens=150_000)
+        stub_transcript(tokens=310_000)
         hook = _make_hook("Read", transcript_path="session.jsonl")
         result = _run(hook)
         assert result is not None
         context = cast("str", result.get("contextModification", ""))
         assert "CONTEXT STATUS" in context
-        assert "150,000" in context
+        assert "310,000" in context
 
     def test_subagent_band_scoped_separately_from_main(self, stub_transcript: StubTranscriptT) -> None:
-        stub_transcript(tokens=150_000, subagent_tokens=150_000)
+        stub_transcript(tokens=310_000, subagent_tokens=310_000)
         subagent_hook = _make_hook("Read", transcript_path="session.jsonl")
         subagent_hook.agentId = "sub-1"
         _run(subagent_hook)
@@ -230,7 +230,7 @@ class TestPostToolUseContextNudgeSubagent:
         assert result is not None
         context = cast("str", result.get("contextModification", ""))
         assert "CONTEXT STATUS" in context
-        assert "150,000" in context
+        assert "310,000" in context
 
 
 class TestForwardsAgentType:
