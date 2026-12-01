@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, Any
 import git
 import pytest
 
+from cline_hooks.state.config_file import config_file
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
@@ -341,6 +343,29 @@ def test_each_request_runs_in_its_own_cwd_and_env(server: Server, tmp_path: Path
     assert [reply[0] for reply in replies] == [_ACK, _ACK]
     assert (tmp_path / "one" / "data").is_dir()
     assert (tmp_path / "two" / "data").is_dir()
+
+
+def test_a_server_started_by_the_full_cli_reads_the_config_file_for_each_request(
+    server: Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server.start(
+        prelude="""
+        import sys
+        from cline_hooks import _main
+        sys.argv = ['cline-hook', 'serve']
+        _main.main()
+        """
+    )
+    stdin = (FIXTURES_DIR / "UserPromptSubmit" / "claude-code.json").read_text(encoding="utf-8")
+    monkeypatch.setenv("LLM_PROMPTS_HOME", server.env["LLM_PROMPTS_HOME"])
+    config = config_file()
+    config.parent.mkdir(parents=True)
+    for name in ("one", "two"):
+        config.write_text(f"data_dir = {str(tmp_path / name)!r}\n", encoding="utf-8")
+        assert request(server.socket_path, stdin, server.env, tmp_path)[0] == _ACK
+
+    assert (tmp_path / "one").is_dir()
+    assert (tmp_path / "two").is_dir()
 
 
 def _patch_hook(body: str) -> str:
