@@ -19,10 +19,9 @@ class Tool(NamedTuple):
     command: str
 
 
-_TOOLS = {
-    entry["id"]: Tool(entry["repo"], entry["package"], entry["command"])
-    for entry in json.loads(Path(__file__).with_name("repos.json").read_text("utf-8"))["repos"]
-}
+_REGISTRY = Path(__file__).with_name("repos.json")
+_REPOS = json.loads(_REGISTRY.read_text("utf-8"))["repos"]
+_TOOLS = {e["id"]: Tool(e["repo"], e["package"], e["command"]) for e in _REPOS}
 PROMPTS = _TOOLS["prompts"]
 HOOKS = _TOOLS["hooks"]
 MEMORY = _TOOLS["memory"]
