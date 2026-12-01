@@ -12,7 +12,7 @@ from cline_hooks.core.vocabulary import (
     CanonicalHook,
     PluginScope,
 )
-from cline_hooks.handlers.context_nudge import with_team_clause
+from cline_hooks.handlers.context_nudge import is_pi, with_team_clause
 from cline_hooks.state.memory import memory_clause
 
 if TYPE_CHECKING:
@@ -94,6 +94,13 @@ _PLAN_HANDOFF_NUDGE = (
     "MAY continue implementing here - this is a default, not a block."
 )
 
+_PLAN_COMPACT_NUDGE = (
+    "PLAN COMPLETE: A plan was just finalized this session. SHOULD run `compact_now` before implementing, so "
+    "planning and full implementation do not consume one long context. MUST {memory}capture any queued "
+    "follow-on tasks as TODOs so they survive the compaction. "
+    "MAY continue implementing without compacting - this is a default, not a block."
+)
+
 
 def _consumed_nudge(task_id: str) -> HookResult | None:
     """Return the plan-handoff nudge if one is pending, consuming it.
@@ -105,8 +112,12 @@ def _consumed_nudge(task_id: str) -> HookResult | None:
         A HookResult carrying the nudge note, or None when none is pending.
     """
     if consume_plan_nudge(task_id):
-        memory = memory_clause(task_id, "persist the plan to memory (rather than a heavy handoff doc) and ")
-        return HookResult(notes=[with_team_clause(_PLAN_HANDOFF_NUDGE.format(memory=memory), task_id)])
+        if is_pi():
+            nudge = _PLAN_COMPACT_NUDGE.format(memory=memory_clause(task_id, "persist the plan to memory and "))
+        else:
+            memory = memory_clause(task_id, "persist the plan to memory (rather than a heavy handoff doc) and ")
+            nudge = _PLAN_HANDOFF_NUDGE.format(memory=memory)
+        return HookResult(notes=[with_team_clause(nudge, task_id)])
     return None
 
 
