@@ -136,6 +136,7 @@ CommandRule(
     blocked_flags=frozenset({"-f", "--force"}),  # flags that trigger a block
     message="rm -f is not allowed.",  # message returned to the LLM
     validator=my_validator_fn,  # optional custom validator
+    top_level_only=False,  # True skips calls another tool made, such as a codemode script
 )
 ```
 

@@ -117,8 +117,12 @@ def _pre_shell(hook: HookInputPreToolUse, fields: PreToolUseFields, plugins: lis
 
     commands = extract_commands(parsed)
 
+    nested = bool(fields.frontend_kwargs().get("parent_tool_call_id"))
     rules = [
-        rule for contributed in collect_contributions(CommandRulesSpec.command_rules, list) for rule in contributed
+        rule
+        for contributed in collect_contributions(CommandRulesSpec.command_rules, list)
+        for rule in contributed
+        if not (nested and rule.top_level_only)
     ]
     violated_rule = check_rules(commands, rules)
 

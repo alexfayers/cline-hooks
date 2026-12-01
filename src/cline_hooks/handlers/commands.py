@@ -47,6 +47,8 @@ class CommandRule:
     blocked_flags: frozenset[str] = field(default_factory=frozenset)
     message: str = "Command blocked"
     validator: Callable[[ParsedCommand, list[ParsedCommand]], bool] | None = None
+    top_level_only: bool = False
+    """Skip the rule for a call another tool made, such as a codemode script."""
 
 
 @dataclass

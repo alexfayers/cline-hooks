@@ -392,6 +392,11 @@ def _is_standalone(_cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bo
     return len(all_commands) == 1
 
 
+def _is_standalone_print(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
+    """Return True when the command is the only one and prints to the terminal, not into a file."""
+    return len(all_commands) == 1 and not cmd.redirect_outputs
+
+
 def _is_follow(cmd: ParsedCommand) -> bool:
     """Return True when tail is following a file (-f / -F / --follow)."""
     return any(
@@ -508,10 +513,12 @@ class CommandRulesPlugin(HooksPlugin):
                     "automatically."
                 ),
                 validator=_is_standalone,
+                top_level_only=True,
             ),
             CommandRule(
                 command="echo",
                 message="MUST NOT use standalone echo. Make the next real call instead, or end your turn.",
-                validator=_is_standalone,
+                validator=_is_standalone_print,
+                top_level_only=True,
             ),
         ]
