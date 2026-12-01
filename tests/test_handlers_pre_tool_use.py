@@ -984,6 +984,7 @@ class TestOpencodeBufferedNotes:
         skill.parent.mkdir(parents=True)
         skill.write_text("git skill text")
         monkeypatch.setenv("OPENCODE_CONFIG_DIR", str(tmp_path))
+        monkeypatch.chdir(tmp_path)
         set_protocol(OpencodeProtocol())
 
     @staticmethod
