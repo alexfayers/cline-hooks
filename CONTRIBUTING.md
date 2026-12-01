@@ -1,7 +1,7 @@
 # Contributing
 
 ```bash
-git clone https://github.com/alexfayers/cline-hooks.git
+git clone https://github.com/fayers-ai/hooks.git
 cd cline-hooks
 uv sync
 just    # lint, type-check, test

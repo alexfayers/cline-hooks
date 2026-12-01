@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   parity:
-    uses: alexfayers/llm-prompts-ci/.github/workflows/review-instructions-parity.yml@main
+    uses: fayers-ai/ci/.github/workflows/review-instructions-parity.yml@main

@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: alexfayers/llm-prompts-ci/.github/actions/setup-just@main
+      - uses: fayers-ai/ci/.github/actions/setup-just@main
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: alexfayers/llm-prompts-ci/.github/actions/setup-just@main
+      - uses: fayers-ai/ci/.github/actions/setup-just@main
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -56,7 +56,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: alexfayers/llm-prompts-ci/.github/actions/setup-just@main
+      - uses: fayers-ai/ci/.github/actions/setup-just@main
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -72,7 +72,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: alexfayers/llm-prompts-ci/.github/actions/setup-just@main
+      - uses: fayers-ai/ci/.github/actions/setup-just@main
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -82,13 +82,13 @@ jobs:
   prompt-checks:
     permissions:
       contents: read
-    uses: alexfayers/llm-prompts-ci/.github/workflows/prompt-checks.yml@main
+    uses: fayers-ai/ci/.github/workflows/prompt-checks.yml@main
     with:
       prompts-root: src/cline_hooks/prompts
 
   upgrade-smoke:
     permissions:
       contents: read
-    uses: alexfayers/llm-prompts-ci/.github/workflows/upgrade-smoke.yml@main
+    uses: fayers-ai/ci/.github/workflows/upgrade-smoke.yml@main
     with:
       repo: cline-hooks
