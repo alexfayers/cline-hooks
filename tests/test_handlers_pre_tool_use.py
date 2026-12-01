@@ -69,6 +69,20 @@ def _make_hook(
     )
 
 
+def _run_pi(tool_name: str, tool_input: dict[str, object], parent_tool_call_id: str | None = None) -> str | None:
+    payload = {
+        "hook_event_name": "tool_call",
+        "session_id": "t",
+        "tool_name": tool_name,
+        "tool_input": tool_input,
+        "parent_tool_call_id": parent_tool_call_id,
+    }
+    set_protocol(PiProtocol())
+    hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
+    outcome = handle_pre_tool_use(cast("HookInputPreToolUse", hook))
+    return outcome.message if outcome.disposition is Disposition.BLOCK else None
+
+
 def _run(
     tool_name: str,
     parameters: dict[str, object],
@@ -257,6 +271,31 @@ class TestEchoTrueBlock:
     def test_echo_chained_with_other_command_is_allowed(self) -> None:
         result = _run("execute_command", {"command": 'echo "starting" && npm run build'})
         assert result is None
+
+    @pytest.mark.parametrize("command", ["echo hi", "true"])
+    def test_pi_nested_call_is_allowed(self, command: str) -> None:
+        assert _run_pi("bash", {"command": command}, "codemode-call-1") is None
+
+    def test_pi_top_level_true_is_blocked(self) -> None:
+        result = _run_pi("bash", {"command": "true"})
+        assert result is not None
+        assert "standalone command" in result
+
+    def test_echo_into_a_file_is_allowed(self) -> None:
+        assert _run_pi("bash", {"command": "echo x > file"}) is None
+
+    @pytest.mark.parametrize(
+        "command", ["echo x >/dev/stderr", "echo x >/dev/stdout", "echo x 2>/dev/stderr", "echo x &>/dev/fd/2"]
+    )
+    def test_echo_to_a_terminal_stream_is_blocked(self, command: str) -> None:
+        result = _run_pi("bash", {"command": command})
+        assert result is not None
+        assert "standalone echo" in result
+
+    def test_pi_top_level_echo_is_blocked(self) -> None:
+        result = _run_pi("bash", {"command": "echo done"})
+        assert result is not None
+        assert "standalone echo" in result
 
 
 class TestPlanModeRespondEmojiCheck:
