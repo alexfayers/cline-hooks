@@ -191,24 +191,28 @@ class ToolParams(BaseModel):
 Flag = Annotated[bool, BeforeValidator(bool)]
 
 
-def diff_envelope(*keys: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
+def diff_envelope(*keys: str, search_key: str = "") -> Callable[[dict[str, Any]], dict[str, Any]]:
     """Build a before-validator that wraps the first truthy content key as a diff.
 
     Args:
         *keys: Tool-input keys to check, in priority order.
+        search_key: Tool-input key holding the text an edit replaces.
 
     Returns:
         A validator setting `diff` to the SEARCH/REPLACE-wrapped content of
-        the first truthy key, leaving it unset if none are truthy.
+        the first truthy key, leaving it unset if none are truthy. The SEARCH
+        part holds the `search_key` text, and is empty where there is none.
     """
 
     def validate(data: dict[str, Any]) -> dict[str, Any]:
+        search = data.get(search_key)
+        search_lines = f"{search}\n" if search else ""
         for key in keys:
             content = data.get(key, "")
             if content:
                 return {
                     **data,
-                    "diff": f"------- SEARCH\n=======\n{content}\n+++++++ REPLACE",
+                    "diff": f"------- SEARCH\n{search_lines}=======\n{content}\n+++++++ REPLACE",
                 }
         return data
 

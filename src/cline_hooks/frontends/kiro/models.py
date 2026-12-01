@@ -42,4 +42,4 @@ class KiroEditParams(ToolParams):
     path: str | None = Field(default=None, validation_alias="path")
     diff: str | None = None
 
-    _diff = model_validator(mode="before")(diff_envelope("newStr", "content"))
+    _diff = model_validator(mode="before")(diff_envelope("newStr", "content", search_key="oldStr"))

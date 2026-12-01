@@ -198,7 +198,7 @@ class TestClaudeCodeNormalisation:
                 "toolName": "replace_in_file",
                 "parameters": {
                     "path": "/home/user/project/src/app.py",
-                    "diff": "------- SEARCH\n=======\nnew line\n+++++++ REPLACE",
+                    "diff": "------- SEARCH\nold line\n=======\nnew line\n+++++++ REPLACE",
                 },
             },
         }
@@ -370,7 +370,7 @@ class TestKiroNormalisation:
                 "toolName": "replace_in_file",
                 "parameters": {
                     "path": "/home/user/project/src/app.py",
-                    "diff": "------- SEARCH\n=======\nnew line\n+++++++ REPLACE",
+                    "diff": "------- SEARCH\nold line\n=======\nnew line\n+++++++ REPLACE",
                 },
             },
         }
@@ -518,7 +518,7 @@ class TestAntigravityNormalisation:
                 "toolName": "replace_in_file",
                 "parameters": {
                     "path": "/home/user/project/src/app.py",
-                    "diff": "------- SEARCH\n=======\nnew line\n+++++++ REPLACE",
+                    "diff": "------- SEARCH\nold line\n=======\nnew line\n+++++++ REPLACE",
                 },
             },
         }
