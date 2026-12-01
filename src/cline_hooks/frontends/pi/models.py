@@ -16,7 +16,7 @@ from cline_hooks.core.models import (
     TaskStartFields,
     UserPromptSubmitFields,
 )
-from cline_hooks.core.payload import Flag, PayloadEnvelope, ToolParams, diff_envelope, line_range
+from cline_hooks.core.payload import Flag, PayloadEnvelope, ToolParams, diff_envelope, edit_blocks, line_range
 from cline_hooks.core.vocabulary import TaskSource
 
 logger = logging.getLogger("hooks.models.pi")
@@ -155,19 +155,4 @@ class PiEditParams(ToolParams):
     path: str | None = None
     diff: str | None = None
 
-    @model_validator(mode="before")
-    @classmethod
-    def _diff(cls, data: dict[str, Any]) -> dict[str, Any]:
-        """Render every replacement as one SEARCH/REPLACE block.
-
-        Returns:
-            The data with `diff` set, where there are edits.
-        """
-        edits = [edit for edit in data.get("edits") or [] if isinstance(edit, dict)]
-        if not edits:
-            return data
-        blocks = [
-            f"------- SEARCH\n{edit.get('oldText', '')}\n=======\n{edit.get('newText', '')}\n+++++++ REPLACE"
-            for edit in edits
-        ]
-        return {**data, "diff": "\n".join(blocks)}
+    _diff = model_validator(mode="before")(edit_blocks("oldText", "newText"))

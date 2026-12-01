@@ -238,7 +238,11 @@ class TestClaudeCodeNormalisation:
             "hookName": "PreToolUse",
             "preToolUse": {
                 "toolName": "replace_in_file",
-                "parameters": {"path": "/home/user/project/src/app.py"},
+                "parameters": {
+                    "path": "/home/user/project/src/app.py",
+                    "diff": "------- SEARCH\nold one\n=======\nnew one\n+++++++ REPLACE\n"
+                    "------- SEARCH\nold two\n=======\nnew two\n+++++++ REPLACE",
+                },
             },
         }
 
