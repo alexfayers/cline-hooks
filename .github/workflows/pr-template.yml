@@ -17,4 +17,4 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: alexfayers/llm-prompts-ci/.github/actions/pr-template@main
+      - uses: fayers-ai/ci/.github/actions/pr-template@main

@@ -19,11 +19,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/llm-prompts
+          repository: ${{ github.repository_owner }}/prompts
           path: .deps/llm-prompts
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/mcp-memory
+          repository: ${{ github.repository_owner }}/memory
           path: .deps/mcp-memory
           persist-credentials: false

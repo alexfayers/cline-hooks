@@ -27,7 +27,7 @@ jobs:
       issues: read
       pull-requests: write
       statuses: write
-    uses: alexfayers/llm-prompts-ci/.github/workflows/pr-automation.yml@main
+    uses: fayers-ai/ci/.github/workflows/pr-automation.yml@main
     with:
       up-to-date-paths: |
         uv.lock
@@ -39,4 +39,3 @@ jobs:
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
       CI_BOT_CLIENT_ID: ${{ secrets.CI_BOT_CLIENT_ID }}
       CI_BOT_PRIVATE_KEY: ${{ secrets.CI_BOT_PRIVATE_KEY }}
-      PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
