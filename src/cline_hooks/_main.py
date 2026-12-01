@@ -368,6 +368,21 @@ def _list_plugins() -> int:
     return int(bool(load_failures))
 
 
+def _parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
+    """Parse the command line, and for a subcommand print the deprecated variable warnings on stderr.
+
+    Returns:
+        The parsed arguments.
+    """
+    args = parser.parse_args()
+    if args.command:
+        from cline_hooks.settings import deprecation_warnings  # ruff: ignore[import-outside-top-level]
+
+        for warning in deprecation_warnings():
+            print(f"warning: {warning}", file=sys.stderr)  # ruff: ignore[print]
+    return args
+
+
 def main() -> NoReturn:  # ruff: ignore[too-many-branches]
     """Entrypoint - dispatches to install subcommands or hook processing."""
     _configure_logging()
@@ -376,7 +391,7 @@ def main() -> NoReturn:  # ruff: ignore[too-many-branches]
         _run_hook()
 
     parser = _build_parser()
-    args = parser.parse_args()
+    args = _parse_args(parser)
 
     if args.command == "install":
         from cline_hooks.core.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
