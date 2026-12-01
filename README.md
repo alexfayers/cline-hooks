@@ -56,7 +56,7 @@
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/changed\_paths.py             |       29 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       11 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 532-\>528, 534-\>528, 535-\>534 |
+| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       12 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 530-\>528, 532-\>528, 534-\>528, 535-\>534 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       45 |        1 |       12 |        1 |     96% |        60 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -96,7 +96,7 @@
 | src/cline\_hooks/plugins/tool\_guards.py                |       91 |        3 |       36 |        1 |     97% |123-124, 160 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       70 |        1 |       16 |        0 |     99% |        42 |
 | src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |38-\>exit, 71 |
-| src/cline\_hooks/server.py                              |      430 |      337 |      104 |        0 |     17% |105-106, 123-136, 145-151, 160-166, 175-195, 199-200, 209-214, 223-236, 245-276, 281-295, 304-307, 314-327, 331-339, 343-354, 357, 361-385, 388-414, 417-418, 421-434, 443-449, 458-468, 477-489, 498-522, 534-540, 549-550, 562, 566-567, 571-574, 586-602, 611-620, 633-660, 669-680 |
+| src/cline\_hooks/server.py                              |      434 |      341 |      104 |        0 |     17% |105-106, 123-136, 145-151, 160-166, 175-195, 199-200, 209-214, 223-240, 249-280, 285-299, 308-311, 318-331, 335-343, 347-358, 361, 365-389, 392-418, 421-422, 425-438, 447-453, 462-472, 481-493, 502-526, 538-544, 553-554, 566, 570-571, 575-578, 590-606, 615-624, 637-664, 673-684 |
 | src/cline\_hooks/settings.py                            |       59 |        1 |        6 |        0 |     98% |        58 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/agents.py                        |       24 |        0 |        2 |        0 |    100% |           |
@@ -114,7 +114,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6552** |  **514** | **1772** |  **105** | **91%** |           |
+| **TOTAL**                                               | **6556** |  **518** | **1772** |  **106** | **91%** |           |
 
 
 ## Setup coverage badge
