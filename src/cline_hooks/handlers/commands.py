@@ -344,6 +344,9 @@ def _iter_nodes(node: bashlex.ast.node) -> Iterator[bashlex.ast.node]:
                     yield from _iter_nodes(child)
 
 
+_TERMINAL_STREAMS = frozenset({"/dev/stdout", "/dev/stderr", "/dev/fd/1", "/dev/fd/2"})
+
+
 def _redirect_targets(parts: list[bashlex.ast.node], is_wanted_type: Callable[[str], bool]) -> list[str]:
     """Return the file names of the command's redirects whose operator satisfies the predicate."""
     return [
@@ -353,6 +356,12 @@ def _redirect_targets(parts: list[bashlex.ast.node], is_wanted_type: Callable[[s
         and is_wanted_type(part.type)
         and getattr(part.output, "kind", None) == "word"
     ]
+
+
+def _file_outputs(parts: list[bashlex.ast.node]) -> list[str]:
+    """Return the files the command's output redirects write, leaving out the terminal streams."""
+    targets = _redirect_targets(parts, lambda type_: type_.startswith((">", "&>")))
+    return [target for target in targets if target not in _TERMINAL_STREAMS]
 
 
 def _target_directory(words: list[str]) -> str | None:
@@ -486,7 +495,7 @@ def extract_commands(ast: list[bashlex.ast.node]) -> list[ParsedCommand]:
                 args=args,
                 words=words,
                 piped_from=parsed_by_node.get(feeder_id) if feeder_id is not None else None,
-                redirect_outputs=_redirect_targets(parts, lambda type_: type_.startswith((">", "&>"))),
+                redirect_outputs=_file_outputs(parts),
                 redirect_inputs=_redirect_targets(parts, lambda type_: type_ == "<"),
                 name_end=parts[name_index].pos[1],
                 word_ends=[part.pos[1] for part in parts[name_index + 1 :] if getattr(part, "kind", None) == "word"],

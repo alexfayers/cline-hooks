@@ -284,6 +284,14 @@ class TestEchoTrueBlock:
     def test_echo_into_a_file_is_allowed(self) -> None:
         assert _run_pi("bash", {"command": "echo x > file"}) is None
 
+    @pytest.mark.parametrize(
+        "command", ["echo x >/dev/stderr", "echo x >/dev/stdout", "echo x 2>/dev/stderr", "echo x &>/dev/fd/2"]
+    )
+    def test_echo_to_a_terminal_stream_is_blocked(self, command: str) -> None:
+        result = _run_pi("bash", {"command": command})
+        assert result is not None
+        assert "standalone echo" in result
+
     def test_pi_top_level_echo_is_blocked(self) -> None:
         result = _run_pi("bash", {"command": "echo done"})
         assert result is not None
