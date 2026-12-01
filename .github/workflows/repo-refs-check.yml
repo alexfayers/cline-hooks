@@ -1,0 +1,12 @@
+name: Repo refs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  repo-refs:
+    permissions:
+      contents: read
+    uses: alexfayers/llm-prompts-ci/.github/workflows/repo-refs.yml@main
