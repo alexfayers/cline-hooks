@@ -56,7 +56,7 @@
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/changed\_paths.py             |       29 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       12 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 530-\>528, 532-\>528, 534-\>528, 535-\>534 |
+| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       11 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 532-\>528, 534-\>528, 535-\>534 |
 | src/cline\_hooks/handlers/context\_nudge.py             |        7 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       45 |        1 |       12 |        1 |     96% |        60 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -105,7 +105,7 @@
 | src/cline\_hooks/state/finished.py                      |       26 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/jsonfile.py                      |       33 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/state/memory.py                        |       37 |        0 |        2 |        0 |    100% |           |
-| src/cline\_hooks/state/names.py                         |       13 |       13 |        0 |        0 |      0% |      7-29 |
+| src/cline\_hooks/state/names.py                         |       15 |       15 |        0 |        0 |      0% |      7-28 |
 | src/cline\_hooks/state/path\_migration.py               |      122 |        5 |       40 |        5 |     94% |63, 65, 72-\>74, 91, 112-113, 156-\>159 |
 | src/cline\_hooks/state/paths.py                         |       35 |        2 |        4 |        0 |     95% |     37-38 |
 | src/cline\_hooks/state/retrospective.py                 |       30 |        0 |        4 |        0 |    100% |           |
@@ -115,7 +115,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6603** |  **532** | **1782** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6605** |  **534** | **1782** |  **106** | **91%** |           |
 
 
 ## Setup coverage badge
