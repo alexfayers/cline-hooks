@@ -7,14 +7,15 @@ import { pathToFileURL } from 'node:url'
 
 // With steps.json (a list of { event, payload }), it instead fires those events in order and prints { queued, results } with each handler's return value.
 // A step may set `defer` (do not wait for the handler until a later { join: true } step), `writeFile` (create that file, releasing a hook that waits for it)
-// `session` ({ leafId, entries }: the session leaf and projected entries later events see) or `shell` (a command run in the cwd).
+// `render` ({ content, expanded, width, outputPad }: renders that custom message and records its lines, or null for pi's default), `session` ({ leafId, entries }: the session leaf and projected entries later events see) or `shell` (a command run in the cwd).
 // HARNESS_CWD sets the cwd the handlers see.
 const [script, inputFile, stepsFile] = process.argv.slice(2)
 const handlers = {}
 const queued = []
 const notified = []
 let session = { leafId: null, entries: [] }
-const pi = { on: (event, handler) => (handlers[event] = handler), sendMessage: (message) => queued.push(message.content) }
+let renderer
+const pi = { registerMessageRenderer: (_type, render) => (renderer = render), on: (event, handler) => (handlers[event] = handler), sendMessage: (message) => queued.push(message.content) }
 const ctx = {
   cwd: process.env.HARNESS_CWD ?? '/work/project',
   ui: { notify: (message) => notified.push(message) },
@@ -33,11 +34,16 @@ module.default(pi)
 if (stepsFile) {
   const results = []
   const deferred = []
-  for (const { event, payload, defer, join, writeFile, shell, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
+  for (const { event, payload, defer, join, writeFile, shell, render, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
     if (writeFile) writeFileSync(writeFile, '')
     if (next) session = next
     if (shell) execSync(shell, { cwd: ctx.cwd })
     if (join) await Promise.all(deferred)
+    if (render) {
+      const theme = { fg: (color, text) => `<${color}>${text}</${color}>` }
+      const component = renderer({ content: render.content }, { expanded: render.expanded, outputPad: render.outputPad ?? 0, keyHint: (_id, text) => `[ctrl+o ${text}]` }, theme)
+      results.push(component ? component.render(render.width) : null)
+    }
     if (!event) continue
     const index = results.push(null) - 1
     const run = Promise.resolve(handlers[event]?.(payload, ctx)).then((value) => (results[index] = value ?? null))
