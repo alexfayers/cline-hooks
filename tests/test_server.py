@@ -164,7 +164,8 @@ def test_a_served_call_answers_and_writes_state_as_the_in_process_call_does(
         state.mkdir(parents=True)
         (state / "disabled_plugins.json").write_text(json.dumps(_RANDOM_PLUGINS_OFF), encoding="utf-8")
         completed = hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": switch}, tmp_path)
-        results.append((completed.returncode, completed.stdout, completed.stderr, state_files(client_home)))
+        stdout = re.sub(r"TIME: \w{3} \d\d \w{3} \d{4} \d\d:\d\d \S+\.", "TIME: <now>.", completed.stdout)
+        results.append((completed.returncode, stdout, completed.stderr, state_files(client_home)))
 
     assert results[1] == results[0]
 
