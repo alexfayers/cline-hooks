@@ -84,8 +84,6 @@ _CONTEXT_STATUS = "CONTEXT STATUS: ~{tokens:,} tokens in use."
 
 _CONTEXT_STATUS_WINDOW = "CONTEXT STATUS: ~{tokens:,} / {window:,} tokens ({percent:.1f}%) in use."
 
-_CONTEXT_NUDGE_INFO = "{status} No action needed yet."
-
 _CONTEXT_NUDGE_REDUCED = (
     f"{{status}} Accuracy degrading past {CONTEXT_REDUCED_THRESHOLD // 1000}k. MUST ask the user before "
     "starting new planning or implementation.{memory}"
@@ -147,7 +145,7 @@ def context_note(
             the degraded threshold.
 
     Returns:
-        The nudge text, or None when nothing should fire this check.
+        The nudge text, or None when nothing should fire this check or no action is needed yet.
     """
     if not should_nudge_context(task_id, token_count):
         return None
@@ -166,7 +164,7 @@ def context_note(
         return with_team_clause(_CONTEXT_NUDGE_REDUCED.format(status=status, memory=memory), task_id)
     if is_subagent and token_count >= CONTEXT_WORKER_THRESHOLD:
         return _CONTEXT_NUDGE_WORKER_SUBAGENT.format(status=status)
-    return _CONTEXT_NUDGE_INFO.format(status=status)
+    return None
 
 
 def _token_count(kwargs: dict[str, object]) -> int | None:

@@ -569,12 +569,8 @@ class TestContextNudge:
     def test_no_nudge_when_token_count_unavailable(self) -> None:
         _assert_time_only(_run_with_transcript(None))
 
-    def test_info_note_below_reduced_threshold(self) -> None:
-        result = _run_with_transcript(_BELOW_REDUCED)
-        assert result is not None
-        context = cast("str", result.get("contextModification", ""))
-        assert "CONTEXT STATUS" in context
-        assert f"{_BELOW_REDUCED:,}" in context
+    def test_no_note_below_reduced_threshold(self) -> None:
+        _assert_time_only(_run_with_transcript(_BELOW_REDUCED))
 
     def test_reduced_nudge_on_first_crossing(self) -> None:
         result = _run_with_transcript(_JUST_ABOVE_REDUCED)
@@ -606,20 +602,6 @@ class TestContextNudge:
         assert "Accuracy degrading" in context
         assert f"{_NEXT_BAND_AFTER_REDUCED:,}" in context
 
-    def test_info_note_fires_once_per_band(self) -> None:
-        first = _run_with_transcript(_BELOW_REDUCED)
-        assert first is not None
-        assert "CONTEXT STATUS" in cast("str", first.get("contextModification", ""))
-        second = _run_with_transcript(_BELOW_REDUCED_SAME_BAND)
-        if second is not None:
-            assert "CONTEXT STATUS" not in cast("str", second.get("contextModification", ""))
-
-    def test_info_note_refires_in_next_band(self) -> None:
-        _run_with_transcript(_BELOW_REDUCED)
-        result = _run_with_transcript(_BELOW_REDUCED_NEXT_BAND)
-        assert result is not None
-        assert "CONTEXT STATUS" in cast("str", result.get("contextModification", ""))
-
 
 class TestContextNudgeWindow:
     def test_pi_usage_shows_tokens_window_and_percent(self) -> None:
@@ -630,7 +612,7 @@ class TestContextNudgeWindow:
             "transcript_path": "session.jsonl",
             "prompt": "neutral",
             "context_window": 1_000_000,
-            "context_tokens": 210_000,
+            "context_tokens": 310_000,
         }
         hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
         output: list[str] = []
@@ -639,7 +621,7 @@ class TestContextNudgeWindow:
             contextlib.suppress(SystemExit),
         ):
             handle_user_prompt_submit(cast("HookInputUserPromptSubmit", hook))
-        assert "210,000 / 500,000 tokens (42.0%)" in cast("str", json.loads(output[0])["contextModification"])
+        assert "310,000 / 500,000 tokens (62.0%)" in cast("str", json.loads(output[0])["contextModification"])
 
 
 class TestPlanHandoffNudge:
