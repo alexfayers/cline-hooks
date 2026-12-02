@@ -7,18 +7,20 @@ on:
     types: [opened, reopened, ready_for_review, converted_to_draft, edited, closed, synchronize, labeled, unlabeled, auto_merge_enabled, auto_merge_disabled, review_requested, review_request_removed]
   issue_comment:
     types: [created, edited, deleted]
+  issues:
+    types: [closed, reopened]
   workflow_run:
-    workflows: [Dependencies, CI, PR template, PR review, Copilot]
+    workflows: [CI, PR review, Copilot]
     types: [completed]
   schedule:
     - cron: '7,22,37,52 * * * *'
   repository_dispatch:
-    types: [rebase-queue]
+    types: [rebase-queue, dependencies-recheck]
   merge_group:
     types: [checks_requested]
 
 concurrency:
-  group: project-automation-${{ github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.action == 'review_requested' && format('review-requested-{0}-{1}', github.event.pull_request.number, github.event.requested_reviewer.login || github.event.requested_team.slug) || github.event.pull_request.number || github.event.issue.number || github.ref }}
+  group: project-automation-${{ github.event.action == 'dependencies-recheck' && format('dependencies-recheck-{0}', github.run_id) || github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.action == 'review_requested' && format('review-requested-{0}-{1}', github.event.pull_request.number, github.event.requested_reviewer.login || github.event.requested_team.slug) || github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event.action == 'review_requested' }}
 
 jobs:
