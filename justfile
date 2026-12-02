@@ -1,4 +1,10 @@
-@_default: lint type-check ts-lint ts-type-check test
+@_default: lint _checks
+
+[parallel]
+ci: lint-check _checks
+
+[parallel]
+_checks: type-check ts-lint ts-type-check test-cov
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}

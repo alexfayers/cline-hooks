@@ -13,42 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    if: github.head_ref != 'release-please--branches--main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: fayers-ai/ci/.github/actions/setup-just@main
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          enable-cache: true
-      - run: uv sync --locked
-      - run: just lint-check
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: just ts-lint
-
-  type-check:
-    if: github.head_ref != 'release-please--branches--main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: fayers-ai/ci/.github/actions/setup-just@main
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          enable-cache: true
-      - run: uv sync --locked
-      - run: just type-check
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: just ts-type-check
-
   test:
     if: github.head_ref != 'release-please--branches--main'
     runs-on: ubuntu-latest
@@ -57,40 +21,23 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: fayers-ai/ci/.github/actions/setup-just@main
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: fayers-ai/ci/.github/actions/setup@main
+      - run: just ci
+      - uses: fayers-ai/ci/.github/actions/repo-refs@main
+      - uses: fayers-ai/ci/.github/actions/prompt-check@main
         with:
-          enable-cache: true
-      - run: uv sync --locked
-      - run: just test-cov
+          prompts-root: src/cline_hooks/prompts
       - uses: py-cov-action/python-coverage-comment-action@v4.7
         if: github.event_name != 'merge_group'
         with:
           GITHUB_TOKEN: ${{ github.token }}
           ANNOTATE_MISSING_LINES: true
 
-  test-macos:
-    if: github.head_ref != 'release-please--branches--main'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: fayers-ai/ci/.github/actions/setup-just@main
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          enable-cache: true
-      - run: uv sync --locked
-      - run: just test
-
-  prompt-checks:
-    permissions:
-      contents: read
-    uses: fayers-ai/ci/.github/workflows/prompt-checks.yml@main
-    with:
-      prompts-root: src/cline_hooks/prompts
-
   upgrade-smoke:
+    if: github.event_name != 'push'
     permissions:
       contents: read
     uses: fayers-ai/ci/.github/workflows/upgrade-smoke.yml@main
     with:
       repo: cline-hooks
+      macos-test: test
