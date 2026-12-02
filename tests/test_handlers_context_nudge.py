@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from cline_hooks.core.protocol import set_protocol
+from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.plugins.context_usage import (
     _BAND_SIZE,
@@ -12,6 +15,7 @@ from cline_hooks.plugins.context_usage import (
     context_note,
     should_nudge_context,
 )
+from cline_hooks.plugins.plan_handoff import PlanHandoffPlugin, record_plan_exit
 from cline_hooks.state.agents import record_agent_use
 
 _BELOW_REDUCED = CONTEXT_REDUCED_THRESHOLD // 2
@@ -42,12 +46,27 @@ class TestContextNote:
         assert "Context budget exhausted" in note
         assert f"{_JUST_ABOVE_SEVERE:,}" in note
 
-    def test_severe_note_suggests_checkpoint_rewind_before_compacting_on_pi(self) -> None:
+    def test_pi_notes_say_compact_not_hand_off(self) -> None:
         set_protocol(PiProtocol())
+        record_agent_use("task-1", "Agent")
+        record_plan_exit("task-1")
+        plan = PlanHandoffPlugin().on_hook(
+            CanonicalHook.USER_PROMPT_SUBMIT, logger=logging.getLogger(__name__), task_id="task-1"
+        )
+        reduced = context_note("task-1", _JUST_ABOVE_REDUCED)
         note = context_note("task-1", _JUST_ABOVE_SEVERE)
+        assert plan is not None
+        assert reduced is not None
         assert note is not None
+        plan_note = "\n".join(plan.notes)
+        assert "`compact_now`" in plan_note
+        assert "hand" not in plan_note
+        assert "MUST compact with `compact_now` before starting new planning or implementation" in reduced
         assert "`checkpoint rewind` finished detours" in note
-        assert "MUST compact or hand off only if that is not enough" in note
+        assert "MUST `compact_now` only if that is not enough" in note
+        assert "Before compacting" in note
+        assert "hand" not in reduced
+        assert "hand" not in note
 
     def test_severe_note_omits_checkpoint_rewind_without_pi(self) -> None:
         note = context_note("task-1", _JUST_ABOVE_SEVERE)

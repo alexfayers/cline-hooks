@@ -7,7 +7,7 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import CanonicalHook, TaskSource
-from cline_hooks.handlers.context_nudge import with_team_clause
+from cline_hooks.handlers.context_nudge import is_pi, with_team_clause
 from cline_hooks.state.memory import memory_clause
 
 if TYPE_CHECKING:
@@ -89,13 +89,18 @@ _CONTEXT_NUDGE_REDUCED = (
     "starting new planning or implementation.{memory}"
 )
 
+_CONTEXT_NUDGE_REDUCED_COMPACT = (
+    f"{{status}} Accuracy degrading past {CONTEXT_REDUCED_THRESHOLD // 1000}k. MUST compact with `compact_now` "
+    "before starting new planning or implementation.{memory}"
+)
+
 _CONTEXT_NUDGE_SEVERE = (
     "{status} Context budget exhausted. MUST stop new work{severe_memory} and compact or hand off now."
 )
 
 _CONTEXT_NUDGE_SEVERE_REWIND = (
     "{status} Context budget exhausted. MUST stop new work{severe_memory} and `checkpoint rewind` finished "
-    "detours. MUST compact or hand off only if that is not enough."
+    "detours. MUST `compact_now` only if that is not enough."
 )
 
 _CONTEXT_NUDGE_REDUCED_SUBAGENT = (
@@ -155,13 +160,13 @@ def context_note(
         if is_subagent:
             return _CONTEXT_NUDGE_SEVERE_SUBAGENT.format(status=status)
         severe_memory = memory_clause(task_id, ", record current state in memory,")
-        spec = get_protocol().frontend_spec
-        severe = _CONTEXT_NUDGE_SEVERE_REWIND if spec is not None and spec.name == "pi" else _CONTEXT_NUDGE_SEVERE
+        severe = _CONTEXT_NUDGE_SEVERE_REWIND if is_pi() else _CONTEXT_NUDGE_SEVERE
         return with_team_clause(severe.format(status=status, severe_memory=severe_memory), task_id)
     if token_count >= CONTEXT_REDUCED_THRESHOLD:
         if is_subagent:
             return _CONTEXT_NUDGE_REDUCED_SUBAGENT.format(status=status, memory=memory)
-        return with_team_clause(_CONTEXT_NUDGE_REDUCED.format(status=status, memory=memory), task_id)
+        reduced = _CONTEXT_NUDGE_REDUCED_COMPACT if is_pi() else _CONTEXT_NUDGE_REDUCED
+        return with_team_clause(reduced.format(status=status, memory=memory), task_id)
     if is_subagent and token_count >= CONTEXT_WORKER_THRESHOLD:
         return _CONTEXT_NUDGE_WORKER_SUBAGENT.format(status=status)
     return None
