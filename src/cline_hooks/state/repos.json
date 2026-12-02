@@ -3,8 +3,8 @@
   "ci": "ci",
   "apps": ["alexfayers-auto-cd", "fayers-ai-ci"],
   "repos": [
-    { "repo": "prompts", "package": "llm-prompts", "paths-dir": "src/llm_prompts" },
-    { "repo": "hooks", "package": "cline-hooks", "paths-dir": "src/cline_hooks/state" },
-    { "repo": "memory", "package": "mcp-memory", "paths-dir": "src/mcp_memory" }
+    { "id": "prompts", "repo": "prompts", "package": "llm-prompts", "command": "llm-prompts", "paths-dir": "src/llm_prompts" },
+    { "id": "hooks", "repo": "hooks", "package": "cline-hooks", "command": "cline-hook", "paths-dir": "src/cline_hooks/state" },
+    { "id": "memory", "repo": "memory", "package": "mcp-memory", "command": "mcp-memory", "paths-dir": "src/mcp_memory" }
   ]
 }

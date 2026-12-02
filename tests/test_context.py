@@ -93,7 +93,7 @@ class TestNestedToolCalls:
     def test_nested_call_gets_no_note_and_leaves_the_band_for_the_outer_call(
         self, stub_transcript: Callable[..., StubTranscript]
     ) -> None:
-        stub_transcript(tokens=_BAND_SIZE)
+        stub_transcript(tokens=CONTEXT_REDUCED_THRESHOLD)
         plugin = ContextUsagePlugin()
         kwargs = {"task_id": "t", "transcript_path": "/tmp/transcript.jsonl"}
         nested = plugin.on_hook(
@@ -116,8 +116,11 @@ class TestSubagentReplacementWording:
             context_tokens=CONTEXT_WORKER_THRESHOLD,
             agent_id=agent_id,
         )
+        if not asks_replacement:
+            assert result is None
+            return
         assert isinstance(result, HookResult)
-        assert ("ask for a replacement" in result.notes[0]) is asks_replacement
+        assert "ask for a replacement" in result.notes[0]
 
 
 class TestSubagentStopReset:
