@@ -52,6 +52,13 @@ class TestOversizedSearchGuard:
         assert result is not None
         assert result.block is not None
         assert "MUST narrow" in result.block
+        assert "rg <pattern> <directory>" in result.block
+
+    def test_names_find_for_a_find_of_the_home_directory(self, fake_home: Path) -> None:
+        result = _pre_shell("find ~ -name foo", [])
+        assert result is not None
+        assert result.block is not None
+        assert "find <directory> -name <pattern>" in result.block
 
     def test_allows_a_search_of_a_small_workspace(self, fake_filesystem: FakeFilesystem) -> None:
         repo = fake_filesystem.add_files("/fake/repo", 1)
