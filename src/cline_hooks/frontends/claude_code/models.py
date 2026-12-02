@@ -12,7 +12,7 @@ from cline_hooks.core.models import (
     TaskStartFields,
     UserPromptSubmitFields,
 )
-from cline_hooks.core.payload import Flag, ToolParams, diff_envelope, line_range
+from cline_hooks.core.payload import Flag, ToolParams, diff_envelope, edit_blocks, line_range
 
 WITHHELD_REPORT_MARKER = "without delivering a report through SubagentHandback"
 ORPHANED_HANDBACK_MARKER = "the agent that spawned you is no longer running"
@@ -117,7 +117,7 @@ class ClaudeCodeReadParams(ToolParams):
 class ClaudeCodeEditWriteParams(ToolParams):
     """Parameters for a Claude Code edit, multi-edit, notebook edit or write tool call.
 
-    `MultiEdit` carries its edits as a list, so it normalises to a path alone.
+    `MultiEdit` carries its edits as a list, rendered as one block per edit.
     """
 
     path: str | None = Field(default=None, validation_alias=AliasChoices("file_path", "notebook_path"))
@@ -126,6 +126,7 @@ class ClaudeCodeEditWriteParams(ToolParams):
     _diff = model_validator(mode="before")(
         diff_envelope("new_string", "content", "new_source", search_key="old_string")
     )
+    _edits = model_validator(mode="before")(edit_blocks("old_string", "new_string"))
 
 
 class ClaudeCodeShellParams(ToolParams):

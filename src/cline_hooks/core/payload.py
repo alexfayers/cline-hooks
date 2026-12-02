@@ -191,6 +191,16 @@ class ToolParams(BaseModel):
 Flag = Annotated[bool, BeforeValidator(bool)]
 
 
+def _search_replace(search: object, replace: object) -> str:
+    """Render one SEARCH/REPLACE block, with no SEARCH line where `search` is empty or None.
+
+    Returns:
+        The block text.
+    """
+    search_lines = f"{search}\n" if search else ""
+    return f"------- SEARCH\n{search_lines}=======\n{replace or ''}\n+++++++ REPLACE"
+
+
 def diff_envelope(*keys: str, search_key: str = "") -> Callable[[dict[str, Any]], dict[str, Any]]:
     """Build a before-validator that wraps the first truthy content key as a diff.
 
@@ -205,16 +215,35 @@ def diff_envelope(*keys: str, search_key: str = "") -> Callable[[dict[str, Any]]
     """
 
     def validate(data: dict[str, Any]) -> dict[str, Any]:
-        search = data.get(search_key)
-        search_lines = f"{search}\n" if search else ""
         for key in keys:
             content = data.get(key, "")
             if content:
-                return {
-                    **data,
-                    "diff": f"------- SEARCH\n{search_lines}=======\n{content}\n+++++++ REPLACE",
-                }
+                return {**data, "diff": _search_replace(data.get(search_key), content)}
         return data
+
+    return validate
+
+
+def edit_blocks(old_key: str, new_key: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """Build a before-validator that renders an `edits` list as SEARCH/REPLACE blocks.
+
+    Args:
+        old_key: Edit key holding the text an edit replaces.
+        new_key: Edit key holding the replacement text.
+
+    Returns:
+        A validator setting `diff` to one block per edit, in order, leaving
+        it unset where there are no edits.
+    """
+
+    def validate(data: dict[str, Any]) -> dict[str, Any]:
+        edits = data.get("edits")
+        blocks = [
+            _search_replace(edit.get(old_key), edit.get(new_key))
+            for edit in (edits if isinstance(edits, list) else [])
+            if isinstance(edit, dict)
+        ]
+        return {**data, "diff": "\n".join(blocks)} if blocks else data
 
     return validate
 
