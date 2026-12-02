@@ -11,7 +11,7 @@ on:
     workflows: [Dependencies, CI, PR template, PR review, Copilot]
     types: [completed]
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   repository_dispatch:
     types: [rebase-queue]
   merge_group:
