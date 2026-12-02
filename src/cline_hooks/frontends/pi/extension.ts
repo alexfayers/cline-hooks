@@ -3,6 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { lstat } from "node:fs/promises";
 import { resolve as resolvePath } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const BINARY: string = "__CLINE_HOOK_BINARY__";
 const CUSTOM_TYPE = "cline-hooks";
@@ -397,6 +398,21 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("agent_settled", async (_event, ctx) => {
     await runHook(ctx, { hook_event_name: "agent_settled" });
+  });
+
+  pi.registerMessageRenderer(CUSTOM_TYPE, (message, { expanded, outputPad, keyHint }, theme) => {
+    if (expanded) return undefined;
+    const firstLine = String(message.content).split("\n", 1)[0];
+    const hint = theme.fg("muted", " · ") + keyHint("app.tools.expand", "to expand");
+    const label = `hook · ${firstLine}`;
+    return {
+      render: (width) => {
+        const room = width - outputPad - visibleWidth(hint);
+        const line = room > 0 ? theme.fg("muted", truncateToWidth(label, room)) + hint : theme.fg("muted", label);
+        return [truncateToWidth(" ".repeat(outputPad) + line, width)];
+      },
+      invalidate: () => {},
+    };
   });
 
   pi.on("agent_end", async (_event, ctx) => {

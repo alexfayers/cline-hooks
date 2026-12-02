@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 HARNESS = Path(__file__).parent / "pi_extension_harness.mjs"
+TUI_STUB = Path(__file__).parent / "pi_tui_stub.mjs"
 TEMPLATE = Path(__file__).parents[1] / "src" / "cline_hooks" / "frontends" / "pi" / "extension.ts"
 
 HOOK_TIMEOUT_MS = "35_000"
@@ -52,6 +53,10 @@ def _run_harness(
         assert line in template
         template = template.replace(line, f"{name.upper()} = {constants.get(name, test_value)};")
     script.write_text(template)
+    tui = tmp_path / "node_modules" / "@earendil-works" / "pi-tui"
+    tui.mkdir(parents=True)
+    (tui / "package.json").write_text('{"name":"@earendil-works/pi-tui","type":"module","main":"index.js"}')
+    shutil.copy(TUI_STUB, tui / "index.js")
     input_file = tmp_path / "input.json"
     input_file.write_text(json.dumps(tool_input), encoding="utf-8")
     completed = subprocess.run(
@@ -510,3 +515,20 @@ def test_a_pending_snapshot_past_its_bound_is_evicted(
         tmp_path, monkeypatch, repo, "sleep 0.2; echo new > new.txt", later_call=True, pending_snapshot_max_ms="100"
     )
     assert "changed_paths" not in result
+
+
+@pytest.mark.parametrize(
+    ("expanded", "width", "output_pad", "rendered"),
+    [
+        (False, 80, 0, ["<muted>hook · Stop: tests failing</muted><muted> · </muted>[ctrl+o to expand]"]),
+        (False, 40, 2, ["  <muted>hook · Stop: t...</muted><muted> · </muted>[ctrl+o to expand]"]),
+        (False, 10, 0, ["<muted>hook · </muted>..."]),
+        (True, 80, 0, None),
+    ],
+)
+def test_a_hook_message_renders_as_one_muted_line_until_expanded(
+    tmp_path: Path, expanded: bool, width: int, output_pad: int, rendered: list[str] | None
+) -> None:
+    content = "Stop: tests failing\nrun them again"
+    steps = [{"render": {"content": content, "expanded": expanded, "width": width, "outputPad": output_pad}}]
+    assert _run_steps(tmp_path, {}, steps)["results"] == [rendered]

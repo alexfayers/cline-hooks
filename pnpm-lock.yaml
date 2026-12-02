@@ -191,6 +191,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.1.0
         version: 1.7.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1)(ws@8.23.1)
+      '@earendil-works/pi-tui':
+        specifier: ^1.7.0
+        version: 1.7.0
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
