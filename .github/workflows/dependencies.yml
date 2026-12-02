@@ -22,5 +22,7 @@ jobs:
     uses: fayers-ai/ci/.github/workflows/dependencies.yml@main
     secrets:
       PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
       CI_BOT_CLIENT_ID: ${{ secrets.CI_BOT_CLIENT_ID }}
       CI_BOT_PRIVATE_KEY: ${{ secrets.CI_BOT_PRIVATE_KEY }}
