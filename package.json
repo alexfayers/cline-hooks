@@ -1,7 +1,7 @@
 {
   "name": "cline-hooks-pi-extension",
   "private": true,
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.24.0",
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
