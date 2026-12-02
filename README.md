@@ -17,7 +17,7 @@
 | src/cline\_hooks/core/models.py                         |      133 |        5 |        8 |        1 |     96% |88-90, 191-192 |
 | src/cline\_hooks/core/outcome.py                        |       38 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/core/parameters.py                     |       90 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/core/payload.py                        |      140 |        2 |       38 |        2 |     98% |  169, 333 |
+| src/cline\_hooks/core/payload.py                        |      147 |        2 |       38 |        2 |     98% |  169, 362 |
 | src/cline\_hooks/core/plugin.py                         |      230 |        6 |       62 |        3 |     97% |141-\>143, 206, 208, 402-405 |
 | src/cline\_hooks/core/protocol.py                       |       92 |        3 |        8 |        1 |     96% |194, 265-266 |
 | src/cline\_hooks/core/registry.py                       |       15 |        0 |        2 |        0 |    100% |           |
@@ -35,7 +35,7 @@
 | src/cline\_hooks/frontends/antigravity/transcript.py    |       34 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/frontends/claude\_code/\_\_init\_\_.py |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/claude\_code/install.py      |       10 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/frontends/claude\_code/models.py       |       48 |        0 |        8 |        0 |    100% |           |
+| src/cline\_hooks/frontends/claude\_code/models.py       |       49 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/frontends/claude\_code/protocol.py     |       69 |        2 |       16 |        2 |     95% |142, 154-\>156, 190 |
 | src/cline\_hooks/frontends/claude\_code/transcript.py   |      137 |        7 |       58 |        7 |     93% |145, 148, 182, 241, 247, 293, 296 |
 | src/cline\_hooks/frontends/codex/\_\_init\_\_.py        |        3 |        0 |        0 |        0 |    100% |           |
@@ -51,12 +51,12 @@
 | src/cline\_hooks/frontends/opencode/protocol.py         |       42 |        1 |        2 |        0 |     98% |       119 |
 | src/cline\_hooks/frontends/pi/\_\_init\_\_.py           |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/install.py                |       16 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/frontends/pi/models.py                 |       72 |        0 |        4 |        0 |    100% |           |
+| src/cline\_hooks/frontends/pi/models.py                 |       65 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/protocol.py               |       40 |        1 |        4 |        1 |     95% |       116 |
 | src/cline\_hooks/frontends/pi/transcript.py             |       55 |        2 |       18 |        3 |     93% |72-\>67, 93, 102 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/changed\_paths.py             |       29 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       12 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 530-\>528, 532-\>528, 534-\>528, 535-\>534 |
+| src/cline\_hooks/handlers/commands.py                   |      277 |        8 |      128 |       11 |     95% |266, 281, 335, 370, 372, 473, 477, 523, 532-\>528, 534-\>528, 535-\>534 |
 | src/cline\_hooks/handlers/context\_nudge.py             |       13 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/handlers/git\_context.py               |       45 |        1 |       12 |        1 |     96% |        60 |
 | src/cline\_hooks/handlers/herdr\_guard.py               |       79 |        1 |       24 |        1 |     98% |        84 |
@@ -115,7 +115,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6616** |  **534** | **1784** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6617** |  **534** | **1782** |  **106** | **91%** |           |
 
 
 ## Setup coverage badge
