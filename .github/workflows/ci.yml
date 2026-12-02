@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  merge_group:
   push:
     branches:
       - main
@@ -63,6 +64,7 @@ jobs:
       - run: uv sync --locked
       - run: just test-cov
       - uses: py-cov-action/python-coverage-comment-action@v4.7
+        if: github.event_name != 'merge_group'
         with:
           GITHUB_TOKEN: ${{ github.token }}
           ANNOTATE_MISSING_LINES: true

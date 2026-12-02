@@ -14,9 +14,11 @@ on:
     - cron: '*/15 * * * *'
   repository_dispatch:
     types: [rebase-queue]
+  merge_group:
+    types: [checks_requested]
 
 concurrency:
-  group: project-automation-${{ github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.action == 'review_requested' && format('review-requested-{0}-{1}', github.event.pull_request.number, github.event.requested_reviewer.login || github.event.requested_team.slug) || github.event.pull_request.number || github.event.issue.number || github.event_name == 'repository_dispatch' && 'rebase-dispatch' || github.ref }}
+  group: project-automation-${{ github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.action == 'review_requested' && format('review-requested-{0}-{1}', github.event.pull_request.number, github.event.requested_reviewer.login || github.event.requested_team.slug) || github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event.action == 'review_requested' }}
 
 jobs:
