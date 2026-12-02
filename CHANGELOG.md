@@ -12,20 +12,26 @@
 
 ### Bug Fixes
 
-* **ci:** pass the org app secrets to release dispatch ([#363](https://github.com/fayers-ai/hooks/issues/363)) ([1802634](https://github.com/fayers-ai/hooks/commit/1802634ad3ad8e8e2829abcd47673e7fce4bf2c0))
 * keep the replaced text in the SEARCH part of Claude Code, Kiro and Antigravity edits ([#344](https://github.com/fayers-ai/hooks/issues/344)) ([e481116](https://github.com/fayers-ai/hooks/commit/e4811160f3a7a4942be9e465cddc7fb0a21f143f))
 * limit the standalone echo check to top-level shell calls that print to the terminal ([#338](https://github.com/fayers-ai/hooks/issues/338)) ([164d7f3](https://github.com/fayers-ai/hooks/commit/164d7f3089bac37b4b9106b06b8d5ef5c71af6e3))
 * reread the settings for each hook server request ([#343](https://github.com/fayers-ai/hooks/issues/343)) ([5f1e251](https://github.com/fayers-ai/hooks/commit/5f1e25163bd4545a69a371acd5a39844538950a1))
 
+#### ci
+
+* pass the org app secrets to release dispatch ([#363](https://github.com/fayers-ai/hooks/issues/363)) ([1802634](https://github.com/fayers-ai/hooks/commit/1802634ad3ad8e8e2829abcd47673e7fce4bf2c0))
+
 
 ### Miscellaneous Chores
 
-* **deps:** update all non-major dependencies ([#337](https://github.com/fayers-ai/hooks/issues/337)) ([f8436d2](https://github.com/fayers-ai/hooks/commit/f8436d24932252806aa54c29f8548b52702048c2))
 * sync shared files from ci ([#348](https://github.com/fayers-ai/hooks/issues/348)) ([109fd97](https://github.com/fayers-ai/hooks/commit/109fd9728afc77297b4765668eeafe615afd9586))
 * sync shared files from ci ([#354](https://github.com/fayers-ai/hooks/issues/354)) ([ce0f87d](https://github.com/fayers-ai/hooks/commit/ce0f87d461e7e77776520ec764da05a32ab56930))
 * sync shared files from ci ([#361](https://github.com/fayers-ai/hooks/issues/361)) ([8c27fa9](https://github.com/fayers-ai/hooks/commit/8c27fa95436bbd63e1f7066a147707cc2b31fa75))
 * sync shared files from ci ([#364](https://github.com/fayers-ai/hooks/issues/364)) ([686b1e3](https://github.com/fayers-ai/hooks/commit/686b1e3b91ffcfd2d2a0a4d4bdf29d94c3707ab0))
 * sync shared files from llm-prompts-ci ([#339](https://github.com/fayers-ai/hooks/issues/339)) ([a982825](https://github.com/fayers-ai/hooks/commit/a982825ca5288c027c89e82a30870144a708564b))
+
+#### deps
+
+* update all non-major dependencies ([#337](https://github.com/fayers-ai/hooks/issues/337)) ([f8436d2](https://github.com/fayers-ai/hooks/commit/f8436d24932252806aa54c29f8548b52702048c2))
 
 ## [0.9.0](https://github.com/alexfayers/cline-hooks/compare/v0.8.0...v0.9.0) (2026-12-01)
 
