@@ -95,6 +95,7 @@ class PreToolUseFields(HookFields):
 
     toolName: str
     parameters: dict[str, Any]
+    rawToolName: str = Field(default="", exclude=True)
 
 
 class PostToolUseFields(HookFields):
@@ -102,6 +103,7 @@ class PostToolUseFields(HookFields):
 
     toolName: str
     parameters: dict[str, Any]
+    rawToolName: str = Field(default="", exclude=True)
     success: bool
     executionTimeMs: int = 0
     result: str | None = None

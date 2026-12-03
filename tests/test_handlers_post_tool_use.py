@@ -1181,3 +1181,16 @@ class TestPostToolUseChangedPaths:
         changed = self._changed_paths(use_plugins, self._pi_shell_payload(tmp_path, command, changed_paths=[]))
         expected = ["bin/a.txt", "bin/b.txt", "cut.txt", "gone.txt", "link.txt", "made", "new.txt", "shared.txt"]
         assert changed == [[str(tmp_path / name) for name in expected]]
+
+
+def test_post_tool_use_plugins_get_the_raw_tool_name() -> None:
+    payload = {"hook_event_name": "tool_result", "session_id": "t", "tool_name": "fork_resume", "tool_input": {}}
+    set_protocol(PiProtocol())
+    hook = cast("HookInputPostToolUse", PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload))))
+    with (
+        patch("cline_hooks.handlers.post_tool_use.collect_hook_results", return_value=HookResult()) as collect,
+        patch("builtins.print"),
+    ):
+        handle_post_tool_use(hook)
+    post = [call for call in collect.call_args_list if call.args[1] == CanonicalHook.POST_TOOL_USE]
+    assert [call.kwargs["raw_tool_name"] for call in post] == ["fork_resume"]

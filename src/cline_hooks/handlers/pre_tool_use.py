@@ -228,6 +228,7 @@ def handle_pre_tool_use(hook: HookInputPreToolUse) -> Outcome:
         hook.stateKey,
         tool_name,
         parameters=hook.preToolUse.parameters,
+        raw_tool_name=hook.preToolUse.rawToolName,
         workspace_roots=hook.workspaceRoots,
         agent_type=hook.agentType,
         agent_id=hook.agentId,
