@@ -18,8 +18,8 @@ on:
     types: [checks_requested]
 
 concurrency:
-  group: project-automation-${{ github.event.action == 'dependencies-recheck' && format('dependencies-recheck-{0}', github.run_id) || github.event.workflow_run.name == 'PR event' && github.event.workflow_run.head_repository.full_name == github.repository && !startsWith(github.event.workflow_run.display_title, 'review-requested-') && github.event.workflow_run.display_title || github.event.workflow_run.name == 'PR event' && format('pr-event-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.display_title) || github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.pull_request.number || github.event.issue.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' || (github.event.workflow_run.name == 'PR event' && startsWith(github.event.workflow_run.display_title, 'review-requested-')) }}
+  group: project-automation-${{ github.event.action == 'dependencies-recheck' && format('dependencies-recheck-{0}', github.run_id) || github.event.workflow_run.path == '.github/workflows/pr-event.yml' && github.event.workflow_run.head_repository.full_name == github.repository && !startsWith(github.event.workflow_run.display_title, 'review-requested-') && github.event.workflow_run.display_title || github.event.workflow_run.path == '.github/workflows/pr-event.yml' && format('pr-event-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.display_title) || github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || (github.event.workflow_run.path == '.github/workflows/pr-event.yml' && startsWith(github.event.workflow_run.display_title, 'review-requested-')) }}
 
 jobs:
   automate:
