@@ -10,6 +10,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 ENV_PREFIX = "CLINE_HOOKS_"
+TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+def is_true(value: object) -> bool:
+    """Return whether ``value`` is one of the true values a switch setting accepts, such as `server`."""
+    return str(value).strip().lower() in TRUE_VALUES
 
 
 def env_name(setting: str) -> str:

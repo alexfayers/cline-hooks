@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -164,16 +164,71 @@ def test_settings_are_read_and_warned_about_once_per_process(
     assert caplog.text.count("ignoring frontend") == 1
 
 
-def test_the_settings_export_names_the_config_file_and_described_schema_without_creating_the_file() -> None:
+def _export() -> dict[str, Any]:
     from importlib.metadata import entry_points
 
     (entry,) = entry_points(group="llm_prompts.settings", name="cline-hooks")
-    export = entry.load()()
+    export: dict[str, Any] = entry.load()()
+    return export
+
+
+def test_the_settings_export_names_the_config_file_and_its_described_schema() -> None:
+    export = _export()
 
     assert export["config_file"] == str(config_file())
     assert Path(export["config_file"]).is_absolute()
-    assert not config_file().exists()
     assert export["schema"] == Settings.model_json_schema()
     properties = export["schema"]["properties"]
     assert set(properties) == {"push_block_markers", "max_memory_mb", "frontend", "data_dir", "dev_bin_dir", "server"}
     assert all(field.get("description") for field in properties.values())
+
+
+def test_the_settings_export_does_not_create_the_config_file() -> None:
+    _export()
+
+    assert not config_file().exists()
+    assert not config_file().parent.exists()
+
+
+def test_the_settings_export_does_not_read_the_config_file(write_config: Callable[[str], None]) -> None:
+    write_config("not toml [")
+
+    assert _export()["config_file"] == str(config_file())
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (None, False),
+        ("server = true\n", True),
+        ("server = false\n", False),
+        ('server = "yes"\n', True),
+        ("server = 5\n", False),
+        ('server = "maybe"\n', False),
+    ],
+)
+def test_server_reads_the_config_file_as_cline_hook_does(
+    text: str | None, expected: bool, monkeypatch: pytest.MonkeyPatch, write_config: Callable[[str], None]
+) -> None:
+    from cline_hooks.__main__ import _server_enabled
+
+    monkeypatch.setattr("sys.platform", "linux")
+    if text is not None:
+        write_config(text)
+
+    assert Settings().server is expected
+    assert _server_enabled() is expected
+    assert not Settings.dropped
+
+
+def test_server_ignores_the_environment_variable_that_cline_hook_reads_first(
+    monkeypatch: pytest.MonkeyPatch, write_config: Callable[[str], None]
+) -> None:
+    from cline_hooks.__main__ import _server_enabled
+
+    monkeypatch.setattr("sys.platform", "linux")
+    write_config("server = false\n")
+    monkeypatch.setenv("CLINE_HOOKS_SERVER", "1")
+
+    assert Settings().server is False
+    assert _server_enabled() is True

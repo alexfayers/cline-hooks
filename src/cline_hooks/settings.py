@@ -1,6 +1,6 @@
 """Settings read from the environment, then `config.toml`, then the defaults.
 
-Only the settings in `ENV_SETTINGS` have an environment variable, `CLINE_HOOKS_<NAME>`.
+Only the settings in `ENV_SETTINGS` are read from an environment variable, `CLINE_HOOKS_<NAME>`.
 Those in `DEPRECATED_ENV` still read theirs where `config.toml` leaves them unset, with a warning.
 """
 
@@ -10,9 +10,9 @@ import functools
 import logging
 import os
 from pathlib import Path  # ruff: ignore[typing-only-standard-library-import]
-from typing import Any, ClassVar
+from typing import Annotated, Any, ClassVar
 
-from pydantic import Field, PositiveInt, ValidationError, field_validator
+from pydantic import BeforeValidator, Field, PositiveInt, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -21,7 +21,7 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
-from cline_hooks.state.config_file import ENV_PREFIX, config_file, env_name
+from cline_hooks.state.config_file import ENV_PREFIX, config_file, env_name, is_true
 
 logger = logging.getLogger("hooks.settings")
 
@@ -114,7 +114,7 @@ class Settings(BaseSettings):
         default=None,
         description="Directory searched first for `cline-hook` on install, even inside a virtual environment.",
     )
-    server: bool = Field(
+    server: Annotated[bool, BeforeValidator(is_true)] = Field(
         default=False,
         description="On Linux, send each hook event to the hook server, which `cline-hook` starts where none runs.",
     )
