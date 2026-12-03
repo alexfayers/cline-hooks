@@ -1,7 +1,7 @@
 name: Review instructions parity
 
 on:
-  pull_request_target:
+  pull_request:
     paths:
       - .github/instructions/review.instructions.md
       - .github/instructions/python.instructions.md
