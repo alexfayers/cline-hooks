@@ -84,3 +84,40 @@ def test_an_external_guard_after_the_rewrite_in_the_plugin_list_still_sees_the_o
     out, _ = _run(capsys, FORK_CALL, command, plugins=[BackgroundWatchPlugin(), Guard()])
     assert seen == [command]
     assert "updated_input" in out
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{WATCH} --timeout 600",
+        f"{WATCH} --timeout=0",
+        f"{WATCH} --t 5.5",
+        f"{WATCH} --help",
+        "/usr/bin/llm-prompts watch -h",
+        "llm-prompts watch --help",
+    ],
+)
+def test_a_forks_bounded_or_help_watch_is_unchanged(capsys: pytest.CaptureFixture[str], command: str) -> None:
+    assert _run(capsys, FORK_CALL, command) == ("", "")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        WATCH,
+        f"{WATCH} --timeout 601",
+        f"{WATCH} --timeout nan",
+        f"{WATCH} --timeout inf",
+        f"{WATCH} -- tool --timeout 5",
+        f"{WATCH} --timeout 5 $X",
+        f"{WATCH} --timeout 5; {WATCH}",
+        f"{WATCH} --timeout 5 && {WATCH}",
+        f"for i in 1 2; do echo; {WATCH} --timeout 5; done",
+        f"{WATCH} --timeout 5 \\\n--timeout 900",
+        "llm-prompts watch --",
+        f"{WATCH} x\r--help",
+    ],
+)
+def test_a_forks_unbounded_or_compound_watch_is_detached(capsys: pytest.CaptureFixture[str], command: str) -> None:
+    out, _ = _run(capsys, FORK_CALL, command)
+    assert "updated_input" in out
