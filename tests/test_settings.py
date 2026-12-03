@@ -216,7 +216,7 @@ def test_server_reads_the_config_file_as_cline_hook_does(
     if text is not None:
         write_config(text)
 
-    assert Settings().server is expected
+    assert load_settings().server is expected
     assert _server_enabled() is expected
     assert not Settings.dropped
 
