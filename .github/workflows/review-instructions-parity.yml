@@ -8,9 +8,10 @@ on:
       - .github/instructions/typescript.instructions.md
       - .github/instructions/prompts.instructions.md
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   parity:
+    permissions:
+      contents: read
     uses: fayers-ai/ci/.github/workflows/review-instructions-parity.yml@main
