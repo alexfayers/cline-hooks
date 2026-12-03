@@ -3,14 +3,12 @@ name: Project automation
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, edited, closed, synchronize, labeled, unlabeled, auto_merge_enabled, auto_merge_disabled, enqueued, dequeued, review_requested, review_request_removed]
   issue_comment:
     types: [created, edited, deleted]
   issues:
     types: [opened, closed, reopened, transferred]
   workflow_run:
-    workflows: [CI, PR review, Copilot]
+    workflows: [CI, PR event, PR review, Copilot]
     types: [completed]
   schedule:
     - cron: '8,23,38,53 * * * *'
@@ -20,12 +18,13 @@ on:
     types: [checks_requested]
 
 concurrency:
-  group: project-automation-${{ github.event.action == 'dependencies-recheck' && format('dependencies-recheck-{0}', github.run_id) || github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.action == 'review_requested' && format('review-requested-{0}-{1}', github.event.pull_request.number, github.event.requested_reviewer.login || github.event.requested_team.slug) || github.event.pull_request.number || github.event.issue.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' || github.event.action == 'review_requested' }}
+  group: project-automation-${{ github.event.action == 'dependencies-recheck' && format('dependencies-recheck-{0}', github.run_id) || github.event.workflow_run.name == 'PR event' && github.event.workflow_run.head_repository.full_name == github.repository && !startsWith(github.event.workflow_run.display_title, 'review-requested-') && github.event.workflow_run.display_title || github.event.workflow_run.name == 'PR event' && format('pr-event-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.display_title) || github.event_name == 'workflow_run' && format('run-{0}', github.event.workflow_run.head_sha) || github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || (github.event.workflow_run.name == 'PR event' && startsWith(github.event.workflow_run.display_title, 'review-requested-')) }}
 
 jobs:
   automate:
     permissions:
+      actions: read
       checks: read
       contents: read
       issues: read
