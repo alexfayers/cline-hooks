@@ -114,6 +114,10 @@ class Settings(BaseSettings):
         default=None,
         description="Directory searched first for `cline-hook` on install, even inside a virtual environment.",
     )
+    server: bool = Field(
+        default=False,
+        description="On Linux, send each hook event to the hook server, which `cline-hook` starts where none runs.",
+    )
 
     @field_validator("data_dir")
     @classmethod
@@ -159,6 +163,11 @@ def deprecation_warnings() -> list[str]:
         for name, example in DEPRECATED_ENV.items()
         if os.environ.get(env_name(name))
     ]
+
+
+def settings_export() -> dict[str, Any]:
+    """Return the path of `config.toml` and the JSON schema of its settings, for `llm-prompts settings`."""
+    return {"config_file": str(config_file()), "schema": Settings.model_json_schema()}
 
 
 @functools.cache

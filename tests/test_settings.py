@@ -162,3 +162,18 @@ def test_settings_are_read_and_warned_about_once_per_process(
 
     assert load_settings().frontend == ""
     assert caplog.text.count("ignoring frontend") == 1
+
+
+def test_the_settings_export_names_the_config_file_and_described_schema_without_creating_the_file() -> None:
+    from importlib.metadata import entry_points
+
+    (entry,) = entry_points(group="llm_prompts.settings", name="cline-hooks")
+    export = entry.load()()
+
+    assert export["config_file"] == str(config_file())
+    assert Path(export["config_file"]).is_absolute()
+    assert not config_file().exists()
+    assert export["schema"] == Settings.model_json_schema()
+    properties = export["schema"]["properties"]
+    assert set(properties) == {"push_block_markers", "max_memory_mb", "frontend", "data_dir", "dev_bin_dir", "server"}
+    assert all(field.get("description") for field in properties.values())
