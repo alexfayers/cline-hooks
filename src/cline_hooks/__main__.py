@@ -12,26 +12,20 @@ import sys
 import tomllib
 from typing import NoReturn
 
-_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 # Matches `_MAX_PAYLOAD_CHARS` in `_main`, which a served event must not import.
 _MAX_PAYLOAD_CHARS = 16 * 1024 * 1024
-
-
-def _is_true(value: object) -> bool:
-    """Return whether ``value`` is one of the true values the `server` setting accepts."""
-    return str(value).strip().lower() in _TRUE_VALUES
 
 
 def _server_enabled() -> bool:
     """Return whether events go to the server: the environment, else `server = true` in `config.toml`."""
     if not sys.platform.startswith("linux"):
         return False
-    if switch := os.environ.get("CLINE_HOOKS_SERVER"):
-        return _is_true(switch)
-    from cline_hooks.state.config_file import config_file  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.state.config_file import config_file, is_true  # ruff: ignore[import-outside-top-level]
 
+    if switch := os.environ.get("CLINE_HOOKS_SERVER"):
+        return is_true(switch)
     try:
-        return _is_true(tomllib.loads(config_file().read_text(encoding="utf-8")).get("server"))
+        return is_true(tomllib.loads(config_file().read_text(encoding="utf-8")).get("server"))
     except (OSError, ValueError):
         return False
 

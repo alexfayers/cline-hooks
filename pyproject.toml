@@ -21,6 +21,9 @@ cline-hook = "cline_hooks.__main__:main"
 [project.entry-points."llm_prompts"]
 hooks = "cline_hooks"
 
+[project.entry-points."llm_prompts.settings"]
+cline-hooks = "cline_hooks.settings:settings_export"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/cline_hooks"]
 

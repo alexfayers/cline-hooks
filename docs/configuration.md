@@ -11,6 +11,8 @@ Settings come from the environment, then `config.toml`, then the default. The fi
 | `dev_bin_dir` | `CLINE_HOOKS_DEV_BIN_DIR` (deprecated) | Directory searched first for `cline-hook` on install, even inside a virtual environment. Prints a warning. |
 | `server` | `CLINE_HOOKS_SERVER` | `true` in the file or in the environment (`1`, `true`, `yes` or `on`) sends each hook event on Linux to the hook server, which `cline-hook` starts where none runs. An event the server did not start runs in the `cline-hook` process. A failed start or a missed ack writes `server-unavailable` next to `hook.sock`, and events run in-process for `_UNAVAILABLE_SECONDS` (`src/cline_hooks/server.py`) after its last change. Delete the file to retry sooner. Off by default. |
 
+The `cline-hooks` entry point in the `llm_prompts.settings` group points to `settings_export` in `src/cline_hooks/settings.py`. It returns the path of `config.toml` and the JSON schema of these settings, which `llm-prompts settings` reads. It neither reads nor creates the file.
+
 Other environment variables:
 
 | Variable | Effect |
