@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 import shlex
 from typing import TYPE_CHECKING
@@ -13,6 +14,33 @@ if TYPE_CHECKING:
     import logging
 
 _WATCH_COMMAND = re.compile(r"(?:^|[;&|(]\s*)llm-prompts\s+watch\s")
+_SHELL_SYNTAX = frozenset(";&|<>()$`\\\n\r*?[]{}~#")
+_FOREGROUND_TIMEOUT_CEILING = 600
+
+
+def _bounded_watch(command: str) -> bool:
+    """Return whether `command` is one plain `llm-prompts watch` call with `--help` or a short `--timeout`."""
+    if _SHELL_SYNTAX.intersection(command):
+        return False
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    if tokens[1:2] != ["watch"] or tokens[0].rpartition("/")[2] != "llm-prompts":
+        return False
+    args = tokens[2 : tokens.index("--")] if "--" in tokens else tokens[2:]
+    if "--help" in args or "-h" in args:
+        return True
+    timeout = ""
+    for flag, following in zip(args, [*args[1:], ""], strict=False):
+        name, equals, value = flag.partition("=")
+        if len(name) > len("--") and "--timeout".startswith(name):
+            timeout = value if equals else following
+    try:
+        seconds = float(timeout)
+    except ValueError:
+        return False
+    return math.isfinite(seconds) and 0 <= seconds <= _FOREGROUND_TIMEOUT_CEILING
 
 
 def _detached(command: str) -> str:
@@ -39,7 +67,12 @@ class BackgroundWatchPlugin(HooksPlugin):
         if hook_name != PluginScope.PRE_SHELL or spec is None or spec.name != "pi":
             return None
         call = PreShellKwargs.build(kwargs)
-        if not call.agent_id or call.tool_name not in SHELL_TOOLS or not _WATCH_COMMAND.search(call.command):
+        if (
+            not call.agent_id
+            or call.tool_name not in SHELL_TOOLS
+            or not _WATCH_COMMAND.search(call.command)
+            or _bounded_watch(call.command)
+        ):
             return None
         logger.debug("Moved a fork's watch to the background")
         return HookResult(updated_input={**call.parameters, "command": _detached(call.command)})
