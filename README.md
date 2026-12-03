@@ -5,7 +5,7 @@
 | Name                                                    |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |-------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | src/cline\_hooks/\_\_init\_\_.py                        |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/\_\_main\_\_.py                        |       41 |       19 |       12 |        2 |     49% |28, 41-51, 56-64, 68 |
+| src/cline\_hooks/\_\_main\_\_.py                        |       38 |       19 |       12 |        2 |     46% |22, 35-45, 50-58, 62 |
 | src/cline\_hooks/\_main.py                              |      281 |       26 |       68 |       10 |     89% |184, 262-264, 281, 333-334, 378-\>383, 410, 425-431, 434-437, 445-451, 455-459 |
 | src/cline\_hooks/config.py                              |       10 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
@@ -97,10 +97,10 @@
 | src/cline\_hooks/plugins/tool\_usage.py                 |       70 |        1 |       16 |        0 |     99% |        42 |
 | src/cline\_hooks/plugins/tracking.py                    |       35 |        1 |       22 |        2 |     95% |38-\>exit, 71 |
 | src/cline\_hooks/server.py                              |      434 |      341 |      104 |        0 |     17% |105-106, 123-136, 145-151, 160-166, 175-195, 199-200, 209-214, 223-240, 249-280, 285-299, 308-311, 318-331, 335-343, 347-358, 361, 365-389, 392-418, 421-422, 425-438, 447-453, 462-472, 481-493, 502-526, 538-544, 553-554, 566, 570-571, 575-578, 590-606, 615-624, 637-664, 673-684 |
-| src/cline\_hooks/settings.py                            |       82 |        2 |       12 |        0 |     98% |    65, 84 |
+| src/cline\_hooks/settings.py                            |       85 |        2 |       12 |        0 |     98% |    65, 84 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/agents.py                        |       24 |        0 |        2 |        0 |    100% |           |
-| src/cline\_hooks/state/config\_file.py                  |        8 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/state/config\_file.py                  |       11 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/disabled\_plugins.py             |       27 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/finished.py                      |       26 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/jsonfile.py                      |       33 |        0 |        6 |        0 |    100% |           |
@@ -115,7 +115,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       25 |        0 |        6 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6672** |  **537** | **1796** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6675** |  **537** | **1796** |  **107** | **91%** |           |
 
 
 ## Setup coverage badge
