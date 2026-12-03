@@ -1028,3 +1028,12 @@ class TestOpencodeBufferedNotes:
         assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
         self._post("git commit -m x", notes_delivered=True, success=success)
         assert "git skill text" not in "".join(self._pre("git commit -m x").skills.values())
+
+
+def test_pre_tool_use_plugins_get_the_raw_tool_name(mocker: MockerFixture) -> None:
+    collect = mocker.patch("cline_hooks.handlers.pre_tool_use.collect_hook_results", return_value=HookResult())
+    payload = {"hook_event_name": "tool_call", "session_id": "t", "tool_name": "fork_resume", "tool_input": {}}
+    set_protocol(PiProtocol())
+    handle_pre_tool_use(cast("HookInputPreToolUse", PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))))
+    pre = [call for call in collect.call_args_list if call.args[1] == CanonicalHook.PRE_TOOL_USE]
+    assert [call.kwargs["raw_tool_name"] for call in pre] == ["fork_resume"]

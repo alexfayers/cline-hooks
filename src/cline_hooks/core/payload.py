@@ -307,8 +307,7 @@ def _tool_parameters(
 def _tool_hook_fields(
     data: dict[str, Any],
     hook: CanonicalHook,
-    tool: str,
-    params: dict[str, Any],
+    raw_tool: str,
     protocol_cls: type[StandardPayloadProtocol],
 ) -> HookFields:
     """Build the payload fields for a PreToolUse or PostToolUse event.
@@ -316,15 +315,16 @@ def _tool_hook_fields(
     Args:
         data: The raw payload data.
         hook: The canonical tool hook being parsed.
-        tool: The canonical tool name.
-        params: The canonical tool parameters.
+        raw_tool: The tool name as the frontend sent it.
         protocol_cls: The frontend's StandardPayloadProtocol subclass.
 
     Returns:
         The frontend's declared fields model, or the canonical one where it
         declares none.
     """
-    merged: dict[str, Any] = {**data, "toolName": tool, "parameters": params}
+    tool = map_tool_name(raw_tool, protocol_cls)
+    params = _tool_parameters(raw_tool, tool, ensure_dict(data.get("tool_input", {})), protocol_cls)
+    merged: dict[str, Any] = {**data, "toolName": tool, "rawToolName": raw_tool, "parameters": params}
     if hook is CanonicalHook.POST_TOOL_USE:
         response = ensure_dict(data.get("tool_response", {}))
         result = response.get("result")
@@ -360,9 +360,7 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
         raw_tool = data.get("tool_name", "")
         if not raw_tool:
             return input_cls.build(fields)
-        tool = map_tool_name(raw_tool, protocol_cls)
-        params = _tool_parameters(raw_tool, tool, ensure_dict(data.get("tool_input", {})), protocol_cls)
-        fields[input_cls.payload_field] = _tool_hook_fields(data, tool_hook, tool, params, protocol_cls)
+        fields[input_cls.payload_field] = _tool_hook_fields(data, tool_hook, raw_tool, protocol_cls)
         return input_cls.build(fields)
 
     fields_cls = protocol_cls.hook_models.get(cast("CanonicalHook", hook))
