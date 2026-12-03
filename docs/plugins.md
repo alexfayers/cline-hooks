@@ -71,9 +71,11 @@ my-plugin = "my_package:MyPlugin"
 my-plugins = "my_package.plugins"
 ```
 
-3. Install your package next to cline-hooks.
+3. Install your package next to cline-hooks, then rerun `cline-hook install pi` if you use pi, so its extension knows your recover script.
 
-Entry points load after the bundled plugins, sorted by name, then value. A plugin that fails to load or register, or that still defines a removed `get_*` method, is reported at TaskStart to both the agent and the user.
+Entry points load after the bundled plugins, sorted by name, then value. A plugin that fails to load or register, or that still defines a removed `get_*` method, is reported at TaskStart to both the agent and the user. For an entry point that fails to load, the report names its distribution and says to run `<distribution>-recover` when that script is on PATH, or to reinstall the distribution. In pi, a `cline-hook` that cannot start, times out or exits with an error at session start is reported the same way, naming the `<distribution>-recover` script of cline-hooks or a plugin distribution found next to `cline-hook`, or else says to reinstall and rerun `cline-hook install pi`.
+
+A distribution can ship a recover script that repairs its install. It is named `<distribution>-recover`, as written or PEP 503 normalized (`My_Plugin` gives `My_Plugin-recover` or `my-plugin-recover`). It must be executable and on PATH, next to `cline-hook` for pi. The distribution may write it at runtime instead of declaring it as a console script, as llm-prompts does with `llm-prompts-recover`.
 
 ## Extension points
 

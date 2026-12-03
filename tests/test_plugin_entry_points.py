@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from cline_hooks.core.plugin import HooksPlugin, _entry_point_plugins, get_plugin_problems, load_plugins
+from cline_hooks.core.plugin import (
+    HooksPlugin,
+    _entry_point_plugins,
+    get_plugin_problems,
+    load_plugins,
+    recover_scripts,
+)
 from tests.conftest import FAKE_PLUGIN_PREFIX
 
 if TYPE_CHECKING:
@@ -141,3 +147,71 @@ class TestPluginProblems:
         load_with_entry_points(("missing", "fakeep_missing:MissingPlugin"))
 
         assert get_plugin_problems() == ["External plugin missing failed to load and is ignored"]
+
+
+@pytest.fixture
+def load_from_distribution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Installs a fake distribution whose one entry point fails to import, then loads the plugins."""
+
+    def _load(path: str, name: str = "fake-dist") -> None:
+        dist_info = tmp_path / "site" / "fake_dist-1.0.dist-info"
+        dist_info.mkdir(parents=True)
+        (dist_info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n")
+        (dist_info / "entry_points.txt").write_text(f"[{ENTRY_POINT_GROUP}]\nbroken = fakeep_broken:BrokenPlugin\n")
+        monkeypatch.syspath_prepend(str(tmp_path / "site"))
+        entry_points = tuple(importlib.metadata.distribution(name).entry_points)
+        monkeypatch.setattr(importlib.metadata, "entry_points", lambda **_kwargs: entry_points)
+        monkeypatch.setenv("PATH", path)
+        load_plugins()
+
+    return _load
+
+
+def test_a_failed_plugin_names_its_distributions_recover_script(
+    tmp_path: Path, load_from_distribution: Callable[..., None]
+) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "fake-dist-recover"
+    script.write_text("#!/bin/sh\n")
+    script.chmod(0o755)
+
+    load_from_distribution(str(bin_dir))
+
+    assert get_plugin_problems() == [
+        "External plugin broken from fake-dist failed to load and is ignored. Run `fake-dist-recover` to repair it."
+    ]
+
+
+def test_a_failed_plugin_without_a_recover_script_says_to_reinstall_its_distribution(
+    tmp_path: Path, load_from_distribution: Callable[..., None]
+) -> None:
+    load_from_distribution(str(tmp_path / "empty"))
+
+    assert get_plugin_problems() == [
+        "External plugin broken from fake-dist failed to load and is ignored. Reinstall fake-dist to repair it."
+    ]
+
+
+def test_a_failed_plugin_names_the_recover_script_of_its_normalized_distribution_name(
+    tmp_path: Path, load_from_distribution: Callable[..., None]
+) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "fake-dist-recover"
+    script.write_text("#!/bin/sh\n")
+    script.chmod(0o755)
+
+    load_from_distribution(str(bin_dir), "Fake_Dist")
+
+    assert get_plugin_problems() == [
+        "External plugin broken from Fake_Dist failed to load and is ignored. Run `fake-dist-recover` to repair it."
+    ]
+
+
+def test_recover_scripts_names_each_plugin_distributions_script(
+    tmp_path: Path, load_from_distribution: Callable[..., None]
+) -> None:
+    load_from_distribution(str(tmp_path / "empty"), "Fake_Dist")
+
+    assert recover_scripts() == ["Fake_Dist-recover", "cline-hooks-recover", "fake-dist-recover"]

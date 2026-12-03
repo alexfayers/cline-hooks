@@ -19,16 +19,21 @@ GIT_TIMEOUT_MS = "2_000"
 PENDING_SNAPSHOT_MAX_MS = "3_600_000"
 TEST_HOOK_TIMEOUT_MS = 500
 HUNG_HOOK_SECONDS = 20
+REINSTALL = "Reinstall cline-hooks or its plugins, then rerun `cline-hook install pi`, to repair it."
+RECOVER_PLACEHOLDER = '["__CLINE_HOOK_RECOVER_SCRIPTS__"]'
+MAX_FAILURE_CHARS = 200
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 
-def _run_harness(
+def _run_harness(  # ruff: ignore[too-many-arguments]
     tmp_path: Path,
     cases: str,
     tool_input: dict[str, Any],
     *harness_args: str,
     read_stdin: str = "$(cat)",
+    executable: bool = True,
+    recover_scripts: tuple[str, ...] = (),
     **constants: int | str,
 ) -> dict[str, Any]:
     """Runs the harness on the template, with each of `constants` (by lowercase name) set in place of its default."""
@@ -40,9 +45,11 @@ def _run_harness(
         " esac\n",
         encoding="utf-8",
     )
-    binary.chmod(0o755)
+    binary.chmod(0o755 if executable else 0o644)
     script = tmp_path / "cline-hooks.ts"
     template = TEMPLATE.read_text(encoding="utf-8").replace("__CLINE_HOOK_BINARY__", str(binary))
+    assert RECOVER_PLACEHOLDER in template
+    template = template.replace(RECOVER_PLACEHOLDER, json.dumps(list(recover_scripts)))
     defaults = {
         "hook_timeout_ms": (HOOK_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
         "git_timeout_ms": (GIT_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
@@ -176,6 +183,76 @@ def test_a_session_start_user_message_is_shown_and_its_context_queued(tmp_path: 
     result = _run_extension(tmp_path, "", {"task": "do it"})
     assert result["notified"] == ["hello pi"]
     assert "ctx" in result["queued"]
+
+
+FAILING_START = "*'\"source\":\"startup\"'*) echo 'Traceback' >&2; echo 'ImportError: boom' >&2; exit 1;;"
+
+
+def _recover_script(tmp_path: Path, name: str) -> None:
+    script = tmp_path / name
+    script.write_text("#!/bin/sh\n")
+    script.chmod(0o755)
+
+
+def test_a_failed_session_start_names_the_recover_script_next_to_the_hook(tmp_path: Path) -> None:
+    _recover_script(tmp_path, "fake-recover")
+
+    result = _run_harness(tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",))
+
+    note = "cline-hook failed at session start (exit 1: ImportError: boom). Run `fake-recover` to repair it."
+    assert result["notified"] == [note]
+    assert note in result["queued"]
+
+
+def test_a_failed_session_start_ignores_recover_scripts_no_plugin_ships(tmp_path: Path) -> None:
+    _recover_script(tmp_path, "other-recover")
+
+    result = _run_harness(tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",))
+
+    assert result["notified"] == [f"cline-hook failed at session start (exit 1: ImportError: boom). {REINSTALL}"]
+
+
+def test_a_failed_session_start_names_a_windows_recover_script_without_its_extension(tmp_path: Path) -> None:
+    _recover_script(tmp_path, "fake-recover.cmd")
+
+    result = _run_harness(tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",))
+
+    assert result["notified"][0].endswith("Run `fake-recover` to repair it.")
+
+
+def test_a_session_start_hook_that_times_out_says_so(tmp_path: Path) -> None:
+    cases = f'*\'"source":"startup"\'*) sleep {HUNG_HOOK_SECONDS};;'
+
+    result = _run_harness(tmp_path, cases, {"task": "do it"})
+
+    assert result["notified"] == [
+        f"cline-hook failed at session start (timed out after {TEST_HOOK_TIMEOUT_MS / 1000}s). {REINSTALL}"
+    ]
+
+
+def test_a_failed_session_start_caps_the_stderr_line(tmp_path: Path) -> None:
+    cases = f"*'\"source\":\"startup\"'*) printf '%0{MAX_FAILURE_CHARS * 2}d' 0 >&2; exit 1;;"
+
+    result = _run_harness(tmp_path, cases, {"task": "do it"})
+
+    failure = result["notified"][0].split("(", 1)[1].split(")", 1)[0]
+    assert failure == f"exit 1: {'0' * MAX_FAILURE_CHARS}..."
+
+
+def test_a_session_start_hook_that_blocks_shows_no_failure(tmp_path: Path) -> None:
+    cases = '*\'"source":"startup"\'*) echo held >&2; exit 2;;'
+
+    result = _run_harness(tmp_path, cases, {"task": "do it"})
+
+    assert not any("failed at session start" in note for note in result["notified"])
+
+
+def test_a_session_start_hook_that_cannot_run_says_to_reinstall(tmp_path: Path) -> None:
+    result = _run_harness(tmp_path, "", {"task": "do it"}, executable=False)
+
+    assert len(result["notified"]) == 1
+    assert result["notified"][0].startswith("cline-hook failed at session start (spawn ")
+    assert result["notified"][0].endswith(f"). {REINSTALL}")
 
 
 def test_a_reminder_from_a_nested_call_is_delivered_on_the_outer_result(tmp_path: Path) -> None:

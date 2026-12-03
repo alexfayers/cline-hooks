@@ -7,6 +7,8 @@ import importlib.metadata
 import inspect
 import logging
 import pkgutil
+import re
+import shutil
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -22,6 +24,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("hooks.plugin_loader")
 
+ENTRY_POINT_GROUP = "cline_hooks"
 hookspec = pluggy.HookspecMarker("cline_hooks")
 hookimpl = pluggy.HookimplMarker("cline_hooks")
 
@@ -325,6 +328,40 @@ def _entry_point_plugins(obj: object) -> list[HooksPlugin]:
     return []
 
 
+def _recover_names(dist: str) -> list[str]:
+    """Return the `<dist>-recover` script names for a distribution, as written and PEP 503 normalized."""
+    return list(dict.fromkeys(f"{name}-recover" for name in (dist, re.sub(r"[-_.]+", "-", dist).lower())))
+
+
+def recover_scripts() -> list[str]:
+    """Return the recover script names of cline-hooks and of every distribution shipping a plugin.
+
+    Returns:
+        The sorted `<dist>-recover` names, each as written and PEP 503 normalized.
+    """
+    dists = {"cline-hooks"} | {
+        ep.dist.name for ep in importlib.metadata.entry_points(group=ENTRY_POINT_GROUP) if ep.dist is not None
+    }
+    return sorted({name for dist in dists for name in _recover_names(dist)})
+
+
+def _external_load_failure(ep: importlib.metadata.EntryPoint) -> str:
+    """Describe an entry point that failed to load.
+
+    Args:
+        ep: The entry point that failed to load.
+
+    Returns:
+        The problem line, naming how to repair the distribution that ships the entry point.
+    """
+    if ep.dist is None:
+        return f"External plugin {ep.name} failed to load and is ignored"
+    dist = ep.dist.name
+    recover = next((name for name in _recover_names(dist) if shutil.which(name)), None)
+    fix = f"Run `{recover}`" if recover else f"Reinstall {dist}"
+    return f"External plugin {ep.name} from {dist} failed to load and is ignored. {fix} to repair it."
+
+
 def load_plugins() -> list[HooksPlugin]:
     """Load all plugins: bundled from cline_hooks.plugins, then external entry points.
 
@@ -343,12 +380,12 @@ def load_plugins() -> list[HooksPlugin]:
 
     loaded_external: list[HooksPlugin] = []
 
-    for ep in sorted(importlib.metadata.entry_points(group="cline_hooks"), key=lambda ep: (ep.name, ep.value)):
+    for ep in sorted(importlib.metadata.entry_points(group=ENTRY_POINT_GROUP), key=lambda ep: (ep.name, ep.value)):
         try:
             loaded_external.extend(_entry_point_plugins(ep.load()))
         except Exception:
             logger.exception("Failed to load external plugin: %s", ep.name)
-            _plugin_cache.add_load_failure(f"External plugin {ep.name} failed to load and is ignored")
+            _plugin_cache.add_load_failure(_external_load_failure(ep))
 
     logger.debug("Bundled plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_bundled]))
     logger.debug("External plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_external]))
