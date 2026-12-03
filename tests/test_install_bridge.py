@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
+from cline_hooks.core.plugin import recover_scripts
 from cline_hooks.frontends.opencode import OpencodeInstaller, OpencodeProtocol
 from cline_hooks.frontends.pi import PiInstaller, PiProtocol
 
@@ -77,6 +78,12 @@ class TestBridgeInstaller:
         content = bridge.written()
         assert _EMBEDDED in content
         assert "__CLINE_HOOK_BINARY__" not in content
+
+    def test_names_the_recover_scripts_of_the_plugin_distributions(self, bridge: Bridge) -> None:
+        content = bridge.written()
+        assert "__CLINE_HOOK_RECOVER_SCRIPTS__" not in content
+        if bridge.protocol is PiProtocol:
+            assert f"const RECOVER_SCRIPTS: string[] = {json.dumps(recover_scripts())};" in content
 
     def test_writes_nothing_where_there_is_no_user_wide_install(self, bridge: Bridge) -> None:
         with (

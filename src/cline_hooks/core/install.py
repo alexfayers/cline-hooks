@@ -18,6 +18,7 @@ import sys
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from cline_hooks.core.frontend import FRONTEND_ENV_KEY
+from cline_hooks.core.plugin import recover_scripts
 from cline_hooks.core.user_install import is_venv_scripts_dir, resolve_user_binary
 
 if TYPE_CHECKING:
@@ -92,13 +93,15 @@ def resolve_binary() -> Path:
 
 
 _BINARY_PLACEHOLDER = '"__CLINE_HOOK_BINARY__"'
+_RECOVER_PLACEHOLDER = '["__CLINE_HOOK_RECOVER_SCRIPTS__"]'
 
 
 def write_bridge(package: str, template: str, dest: Path) -> None:
     """Write a bridge script from a template in `package`, pointed at the resolved binary.
 
     Frontends without command hooks run a script of their own that relays each
-    event to cline-hook; the template names the binary `__CLINE_HOOK_BINARY__`.
+    event to cline-hook; the template names the binary `__CLINE_HOOK_BINARY__`
+    and may list the plugin distributions' recover scripts as `["__CLINE_HOOK_RECOVER_SCRIPTS__"]`.
 
     Args:
         package: The frontend package holding the template.
@@ -106,7 +109,9 @@ def write_bridge(package: str, template: str, dest: Path) -> None:
         dest: Where the bridge is written.
     """
     source = files(package).joinpath(template).read_text(encoding="utf-8")
-    content = source.replace(_BINARY_PLACEHOLDER, json.dumps(str(resolve_binary())))
+    content = source.replace(_BINARY_PLACEHOLDER, json.dumps(str(resolve_binary()))).replace(
+        _RECOVER_PLACEHOLDER, json.dumps(recover_scripts())
+    )
     if dest.exists() and dest.read_text(encoding="utf-8") == content:
         print(f"{dest} is already up to date.")
         return
