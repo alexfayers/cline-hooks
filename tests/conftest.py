@@ -223,6 +223,23 @@ def no_cline_hook_on_path(mocker: MockerFixture) -> None:
     mocker.patch("cline_hooks.core.install.resolve_user_binary", return_value=None)
 
 
+@pytest.fixture(autouse=True)
+def agents_cli(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], object]:
+    """Put a fake `claude` first on PATH, so no test lists the real running agents.
+
+    Returns:
+        A callable setting what its `agents --json` prints, `[]` until called.
+    """
+    folder = tmp_path_factory.mktemp("agents")
+    output = folder / "agents.json"
+    script = folder / "claude"
+    script.write_text(f'#!/bin/sh\n[ "$*" = "agents --json" ] && cat "{output}"\n')
+    script.chmod(0o755)
+    output.write_text("[]")
+    monkeypatch.setenv("PATH", f"{script.parent}{os.pathsep}{os.environ['PATH']}")
+    return output.write_text
+
+
 FAKE_HOME = Path("/fake/home")
 
 
