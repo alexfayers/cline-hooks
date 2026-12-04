@@ -18,7 +18,7 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 - Bash timeout: a Pi bash call with no timeout gets `DEFAULT_BASH_TIMEOUT_SECONDS` (`plugins/bash_timeout.py`)
 - Writer redirect: a Pi writer's edit in the primary checkout goes to its worktree
 - Build redirect: a build piped into `grep`, `head` or `tail` writes to a log that the filter reads, where the frontend allows a rewrite. Other filtered builds are blocked
-- Background watch: a Pi fork's foreground `llm-prompts watch` runs in the background, with its output in a temp file. A single plain watch call with `--help` or a `--timeout` from 0 to 600 seconds stays in the foreground
+- Fork watch: a Pi fork's `llm-prompts watch` call is blocked with how to wait, unless it is a single plain watch call with `--help` or a `--timeout` from 0 to 600 seconds
 - Fork guard: a lead's test run or debugger gets a note to use a fork, and a read of a file over `_LARGE_FILE_THRESHOLD` lines (`plugins/tool_guards.py`) is blocked and sent to a fork
 - Tracking of skill loads, memory writes, agent spawns and MCP tool use
 
