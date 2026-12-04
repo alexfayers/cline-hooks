@@ -156,6 +156,7 @@ class StopFields(HookFields):
     """Fields specific to Stop hooks."""
 
     stopHookActive: bool = False
+    lastAssistantMessage: str = ""
 
 
 HOOK_INPUTS: dict[str, type[HookInput]] = {}

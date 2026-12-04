@@ -74,6 +74,7 @@ class OpencodeProtocol(StandardPayloadProtocol):
         "webfetch": CanonicalTool.WEB_FETCH,
         "websearch": CanonicalTool.WEB_SEARCH,
         "todowrite": CanonicalTool.BOOKKEEPING,
+        "question": CanonicalTool.ASK_USER,
     }
     envelope_model: ClassVar[type[PayloadEnvelope]] = OpencodeEnvelope
     reports_note_delivery: ClassVar[bool] = True

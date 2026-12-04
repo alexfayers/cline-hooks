@@ -74,6 +74,7 @@ class ClaudeCodeHookSpec(StandardPayloadProtocol):
         "TaskList": CanonicalTool.BOOKKEEPING,
         "TaskGet": CanonicalTool.BOOKKEEPING,
         "ToolSearch": CanonicalTool.BOOKKEEPING,
+        "AskUserQuestion": CanonicalTool.ASK_USER,
     }
     envelope_model: ClassVar[type[PayloadEnvelope]] = PayloadEnvelope
     hook_models: ClassVar[Mapping[CanonicalHook, type[HookFields]]] = {

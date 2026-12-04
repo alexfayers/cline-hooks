@@ -60,10 +60,16 @@ interface IdleEvent {
   background: readonly { sessionID: string }[];
 }
 
+interface SessionMessage {
+  type: string;
+  content?: readonly { type: string; text?: string }[];
+}
+
 interface Context {
   location: { directory: string };
   session: {
     get(input: { sessionID: string }): Promise<SessionInfo>;
+    context(input: { sessionID: string }): Promise<readonly SessionMessage[]>;
     synthetic(input: { sessionID: string; text: string; resume?: boolean }): Promise<unknown>;
     hook(name: "prompt", callback: (event: PromptEvent) => Promise<void>): Promise<unknown>;
     hook(name: "compaction", callback: (event: CompactionEvent) => Promise<void>): Promise<unknown>;
@@ -311,9 +317,15 @@ async function setup(ctx: Context) {
       if ((await sessionOf(sessionID))?.parentID) return;
       // The session wakes again when its own background work finishes.
       if (event.background.some((work) => work.sessionID === sessionID)) return;
+      const closing = (await ctx.session.context({ sessionID }))
+        .filter((message) => message.type === "assistant")
+        .pop();
       const outcome = await hook(sessionID, {
         hook_event_name: "session.idle",
         stop_hook_active: stopActive.has(sessionID),
+        last_assistant_message: (closing?.content ?? [])
+          .flatMap((part) => (part.type === "text" ? [part.text] : []))
+          .join("\n"),
       });
       if (!outcome.blocked || !outcome.message) return;
       stopActive.add(sessionID);
