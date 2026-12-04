@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Record the event for project automation
         run: |
-          jq '{number: .pull_request.number, action, label: (.label | if . then {name} else null end), requested_reviewer: (.requested_reviewer | if . then {login, type} else null end), requested_team: (.requested_team | if . then {slug} else null end)}' "$GITHUB_EVENT_PATH" > event.json
+          jq '{number: .pull_request.number, action, reason, label: (.label | if . then {name} else null end), requested_reviewer: (.requested_reviewer | if . then {login, type} else null end), requested_team: (.requested_team | if . then {slug} else null end)}' "$GITHUB_EVENT_PATH" > event.json
       - uses: actions/upload-artifact@v7
         with:
           name: pr-event
