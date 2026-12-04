@@ -1,7 +1,7 @@
 """Tests for the shared tool folders.
 
-The sync copies this file to ``tests/`` of each repo and fills in the import of the package
-that holds ``tool_paths``.
+The sync copies this file to ``tests/`` of each repo and fills in the import of the
+package that holds ``tool_paths``.
 """
 
 from __future__ import annotations
@@ -85,7 +85,8 @@ def test_the_old_folders_sit_under_the_data_home(
     assert tool_paths.old_tool_dir("tool", "config") == default / "tool" / "config"
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    assert tool_paths.old_tool_dir("tool", "state") == tmp_path / "llm-prompts" / "tool" / "state"
+    expected = tmp_path / "llm-prompts" / "tool" / "state"
+    assert tool_paths.old_tool_dir("tool", "state") == expected
 
 
 @pytest.mark.parametrize("kind", tool_paths.KINDS)
@@ -98,7 +99,8 @@ def test_a_home_ignores_every_variable(
     monkeypatch.setenv(XDG_DEFAULTS[kind][0], str(tmp_path / "xdg"))
     home = tmp_path / "home"
 
-    assert tool_paths.tool_dir("tool", kind, home=home) == home / XDG_DEFAULTS[kind][1] / "tool"
+    expected = home / XDG_DEFAULTS[kind][1] / "tool"
+    assert tool_paths.tool_dir("tool", kind, home=home) == expected
     assert tool_paths.root(home=home) == home / ".local" / "share" / "llm-prompts"
     old = tool_paths.old_tool_dir("tool", kind, home=home)
     assert old == tool_paths.root(home=home) / "tool" / kind
