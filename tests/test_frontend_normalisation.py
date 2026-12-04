@@ -149,7 +149,7 @@ class TestClaudeCodeNormalisation:
                 "parameters": {"command": "ls -la"},
                 "success": True,
                 "executionTimeMs": 0,
-                "result": None,
+                "result": "file1\nfile2",
                 "changedPaths": [],
             },
         }
@@ -974,7 +974,7 @@ class TestFrontendAsymmetries:
         assert kiro_hook.postToolUse is not None
         assert kiro_hook.postToolUse.executionTimeMs == 0
 
-    def test_kiro_tool_response_result_normalises_where_claude_code_has_no_result_key(
+    def test_kiro_and_claude_code_tool_responses_normalise_to_the_output_text(
         self,
     ) -> None:
         kiro_hook = _parse("kiro", "PostToolUse", KiroProtocol)
@@ -985,7 +985,7 @@ class TestFrontendAsymmetries:
         claude_code_hook = _parse("claude-code", "PostToolUse", ClaudeCodeProtocol)
         assert isinstance(claude_code_hook, HookInputPostToolUse)
         assert claude_code_hook.postToolUse is not None
-        assert claude_code_hook.postToolUse.result is None
+        assert claude_code_hook.postToolUse.result == "file1\nfile2"
 
     def test_claude_code_agent_withheld_report_sets_the_agent_id(self) -> None:
         hook = _parse(

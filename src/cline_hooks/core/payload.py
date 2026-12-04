@@ -327,7 +327,7 @@ def _tool_hook_fields(
     merged: dict[str, Any] = {**data, "toolName": tool, "rawToolName": raw_tool, "parameters": params}
     if hook is CanonicalHook.POST_TOOL_USE:
         response = ensure_dict(data.get("tool_response", {}))
-        result = response.get("result")
+        result = response.get("result", response.get("stdout"))
         merged["success"] = bool(response.get("success", True))
         merged["result"] = result if result is None or isinstance(result, str) else str(result)
     fields_cls = protocol_cls.hook_models.get(hook) or _TOOL_HOOK_FIELDS[hook]
