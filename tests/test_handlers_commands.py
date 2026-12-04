@@ -31,6 +31,10 @@ class TestExtractCommands:
         commands = extract_commands(parse_command("/usr/bin/git push"))
         assert commands == [ParsedCommand(name="git", flags=[], args=["push"])]
 
+    @pytest.mark.parametrize("command", ["./gradlew test && echo done", "bin/test -x", "test -x"])
+    def test_keeps_the_name_as_typed(self, command: str) -> None:
+        assert extract_commands(parse_command(command))[0].typed_name == command.split(maxsplit=1)[0]
+
     def test_uses_bare_name_unchanged(self) -> None:
         commands = extract_commands(parse_command("git push"))
         assert commands == [ParsedCommand(name="git", flags=[], args=["push"])]
