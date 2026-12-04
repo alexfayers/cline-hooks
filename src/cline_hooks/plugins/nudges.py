@@ -20,6 +20,7 @@ from cline_hooks.core.vocabulary import (
     CanonicalTool,
     PluginScope,
 )
+from cline_hooks.handlers.ai_tells import ai_tell_message, find_ai_tells
 from cline_hooks.plugins.delegation import is_read_only_command
 from cline_hooks.state.agents import agent_use_count
 from cline_hooks.state.finished import live_keys
@@ -451,7 +452,7 @@ class NudgesPlugin(HooksPlugin):
         return HookResult(notes=notes) if notes else None
 
     def _stop(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:
-        """Build the dismissed-issue, unasked-question and delegates-stopped nudges for a turn's end.
+        """Build the dismissed-issue, unasked-question, AI-tell and delegates-stopped nudges for a turn's end.
 
         Args:
             logger: This plugin's hook-scoped child logger.
@@ -470,10 +471,14 @@ class NudgesPlugin(HooksPlugin):
             logger.debug("Fired dismissed-issue nudge")
             memory = memory_clause(task_id, "memory task/ entity or ")
             notes.append(_DISMISSAL_NUDGE.format(memory=memory))
+        last_message = str(kwargs.get("last_assistant_message", ""))
+        if tells := find_ai_tells(last_message):
+            logger.debug("Fired AI-tell nudge")
+            notes.append(f"{ai_tell_message(tells)} SHOULD avoid them in later messages.")
         ask_tools = [name for name, tool in protocol.tool_map.items() if tool == CanonicalTool.ASK_USER]
         if (
             ask_tools
-            and str(kwargs.get("last_assistant_message", "")).rstrip(_TRAILING_MARKUP).endswith("?")
+            and last_message.rstrip(_TRAILING_MARKUP).endswith("?")
             and not is_subagent(kwargs)
             and not _store.get(task_id).asked
         ):

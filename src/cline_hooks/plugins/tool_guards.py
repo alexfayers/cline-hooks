@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -11,6 +12,7 @@ from cline_hooks.core.parameters import (
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
+from cline_hooks.handlers.ai_tells import ai_tell_message, find_ai_tells
 from cline_hooks.handlers.commands import contains_comment, extract_replacement_blocks
 from cline_hooks.handlers.git_context import get_dirty_count
 
@@ -34,6 +36,7 @@ _BINARY_EXTENSIONS = frozenset({
     ".zip",
 })
 _EMOJI_THRESHOLD = 0x7F
+_PROSE_EXTENSIONS = frozenset({".md", ".mdc", ".rst", ".txt"})
 
 
 def _starts_with_emoji(text: str) -> bool:
@@ -137,23 +140,29 @@ def _read_guard(logger: logging.Logger, parameters: dict[str, Any], *, in_lead: 
     return None
 
 
-def _file_edit_comment_guard(logger: logging.Logger, parameters: dict[str, Any]) -> HookResult | None:
-    """Flag disallowed explanatory comments and bare type-ignore comments.
+def _file_edit_guard(logger: logging.Logger, parameters: dict[str, Any]) -> HookResult | None:
+    """Flag disallowed explanatory comments, bare type-ignore comments and AI-tell words added to a prose file.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         parameters: The file-edit call's parameters.
 
     Returns:
-        A HookResult carrying comment/type-ignore notes, or None.
+        A HookResult carrying comment, type-ignore and AI-tell notes, or None.
     """
-    diff = FileEditParameters.build(parameters).diff
-    if not diff:
+    params = FileEditParameters.build(parameters)
+    if not (diff := params.diff):
         return None
 
     notes: set[str] = set()
+    replacement_blocks = extract_replacement_blocks(diff)
+    if Path(params.path).suffix.lower() in _PROSE_EXTENSIONS:
+        every_tell = Counter(tell.lower() for tell in find_ai_tells(diff))
+        replaced_tells = Counter(tell.lower() for block in replacement_blocks for tell in find_ai_tells(block))
+        if added_tells := replaced_tells - (every_tell - replaced_tells):
+            notes.add(ai_tell_message(list(added_tells)))
 
-    for replacement_block in extract_replacement_blocks(diff):
+    for replacement_block in replacement_blocks:
         for line in replacement_block.split("\n"):
             if (stripped_line := line.strip()) and contains_comment(line):
                 if "# type: ignore" in stripped_line and "ignore[" not in stripped_line:
@@ -167,7 +176,7 @@ def _file_edit_comment_guard(logger: logging.Logger, parameters: dict[str, Any])
 
     if not notes:
         return None
-    logger.debug("Flagged disallowed comment(s) in file edit")
+    logger.debug("Flagged disallowed comment(s) or AI-tell word(s) in file edit")
     return HookResult(notes=list(notes))
 
 
@@ -188,7 +197,7 @@ def _pre_tool_use_guard(logger: logging.Logger, **kwargs: object) -> HookResult 
     if tool_name == CanonicalTool.READ:
         return _read_guard(logger, parameters, in_lead=not is_subagent(kwargs))
     if tool_name in {CanonicalTool.EDIT, CanonicalTool.WRITE}:
-        return _file_edit_comment_guard(logger, parameters)
+        return _file_edit_guard(logger, parameters)
     return None
 
 

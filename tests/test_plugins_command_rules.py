@@ -84,6 +84,11 @@ class TestCommandRulesPluginCommitMessageContentRule:
         assert violated is not None
         assert "MUST NOT claim that the build, tests, checks or CI pass" in violated.message
 
+    def test_commit_message_with_an_ai_tell_word_is_blocked(self, rules: list[CommandRule]) -> None:
+        violated = _violated(rules, 'git commit -m "fix: remove a footgun"')
+        assert violated is not None
+        assert "AI-tell" in violated.message
+
     @pytest.mark.parametrize(
         "message",
         [
