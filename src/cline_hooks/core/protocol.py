@@ -69,6 +69,8 @@ class Protocol(ABC):
     # True where the frontend holds a PreToolUse response's notes until the tool finishes, and then
     # reports in its PostToolUse payload whether it showed them.
     reports_note_delivery: ClassVar[bool] = False
+    # The command that prints the frontend's running agents as JSON, empty where it has none.
+    agents_command: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def canonical_hook(cls, native_name: str) -> CanonicalHook | str:

@@ -114,6 +114,7 @@ class ClaudeCodeProtocol(ClaudeCodeHookSpec):
     """
 
     transcript: ClassVar[TranscriptReader] = ClaudeCodeTranscriptReader()
+    agents_command: ClassVar[tuple[str, ...]] = ("claude", "agents", "--json")
 
     def __init__(self, hook_event_name: str = "Stop") -> None:
         """Store the raw Claude Code hook event name for context injection.
