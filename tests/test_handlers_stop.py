@@ -32,6 +32,7 @@ from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from tests.conftest import StubTranscript
 
@@ -556,3 +557,33 @@ class TestHandleStopPluginDispatch:
         assert captured
         assert captured[0].get("task_id") == "task-1:agent-7"
         assert captured[0].get("agent_id") == "agent-7"
+
+
+_KIRO_STOP: dict[str, object] = {"hook_event_name": "stop", "cwd": "/workspace", "session_id": "native-1"}
+
+
+def test_a_kiro_stop_reads_the_closing_message_from_assistant_response() -> None:
+    output = _run_payload({**_KIRO_STOP, "assistant_response": "It is pivotal."})
+    assert "AI-tell word(s): pivotal" in output
+
+
+def test_an_antigravity_stop_reads_the_closing_message_from_its_transcript(tmp_path: Path) -> None:
+    transcript = tmp_path / "transcript.jsonl"
+    transcript.write_text(
+        json.dumps({"source": "USER_EXPLICIT", "content": "Fix it."})
+        + "\n"
+        + json.dumps({"source": "MODEL", "content": "It is pivotal."})
+        + "\n"
+    )
+    output = _run_payload({
+        "executionNum": 1,
+        "terminationReason": "model_stop",
+        "error": "",
+        "fullyIdle": True,
+        "conversationId": "native-1",
+        "workspacePaths": ["/workspace"],
+        "transcriptPath": str(transcript),
+        "artifactDirectoryPath": str(tmp_path),
+        "modelName": "gemini",
+    })
+    assert "AI-tell word(s): pivotal" in output
