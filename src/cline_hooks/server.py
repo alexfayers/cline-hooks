@@ -78,16 +78,16 @@ def agent_pid() -> int:
 def socket_dir() -> Path | None:
     """Return the private folder that holds the socket and lock, creating it, or None where none passes the check.
 
-    The folder is `$XDG_RUNTIME_DIR/cline-hooks`, else `run` in the cline-hooks state folder, else the old
-    `~/.cache/cline-hooks/run`. It must be a real folder,
-    not a link, owned by this user with mode 0700, and short enough for the socket path to fit.
+    The folder is `$XDG_RUNTIME_DIR/cline-hooks`, else `run` in the cline-hooks state folder.
+    It must be a real folder, not a link, owned by this user with mode 0700, and short enough
+    for the socket path to fit.
 
     Returns:
         The folder, or None.
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     candidates = [Path(runtime) / "cline-hooks"] if runtime else []
-    candidates.extend((tool_dir("cline-hooks", "state") / RUN, Path.home() / ".cache" / "cline-hooks" / RUN))
+    candidates.append(tool_dir("cline-hooks", "state") / RUN)
     return next((path for path in candidates if _is_private_dir(path)), None)
 
 
@@ -98,7 +98,7 @@ def _is_private_dir(path: Path) -> bool:
         Whether the socket can live in `path`.
     """
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(mode=_DIR_MODE, parents=True, exist_ok=True)
         with contextlib.suppress(FileExistsError):
             path.mkdir(mode=_DIR_MODE)
         info = path.lstat()

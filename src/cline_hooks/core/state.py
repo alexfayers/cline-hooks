@@ -179,7 +179,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         """Configure the store's backing file and per-task dataclass shape.
 
         Args:
-            filename: The state file's name under the platform data directory.
+            filename: The state file's name in the cline-hooks data directory.
             state_type: The dataclass type used for each task's state entry.
             path: An explicit backing file path, overriding the data-dir default.
         """
@@ -300,7 +300,7 @@ class NameStore(PluginStateStore[_Names]):
     """Records names per task, in the order they were first recorded."""
 
     def __init__(self, filename: str) -> None:
-        """Back the store with `filename` under the platform data directory."""
+        """Back the store with `filename` in the cline-hooks data directory."""
         super().__init__(filename, _Names)
 
     def add(self, task_id: str, name: str, *, repeat: bool = False) -> None:

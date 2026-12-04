@@ -320,15 +320,17 @@ def test_a_runtime_folder_that_fails_the_check_falls_back_to_the_state_folder(se
     assert not server.old_socket_path.exists()
 
 
-def test_the_old_cache_folder_serves_where_the_state_folder_fails(server: Server) -> None:
+def test_the_server_does_not_fall_back_to_the_old_cache_folder(server: Server) -> None:
     (server.runtime / "cline-hooks").mkdir(mode=0o755)
     (server.runtime / "cline-hooks").chmod(0o755)
     (server.home / "llm-prompts" / "cline-hooks").mkdir(parents=True)
     (server.home / "llm-prompts" / "cline-hooks" / "state").write_text("not a folder", encoding="utf-8")
 
-    server.start(server.old_socket_path)
+    result = server.run()
 
-    assert not server.state_socket_path.exists()
+    assert result.returncode == 1
+    assert b"Traceback" not in result.stderr
+    assert not server.old_socket_path.parent.exists()
 
 
 def test_each_request_runs_in_its_own_cwd_and_env(server: Server, tmp_path: Path) -> None:
