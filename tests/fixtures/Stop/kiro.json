@@ -2,5 +2,6 @@
   "hook_event_name": "stop",
   "cwd": "/home/user/project",
   "session_id": "fixture-session-id",
-  "stop_hook_active": false
+  "stop_hook_active": false,
+  "assistant_response": "Done."
 }

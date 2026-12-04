@@ -21,9 +21,10 @@ class KiroUserPromptSubmitFields(UserPromptSubmitFields):
 
 
 class KiroStopFields(StopFields):
-    """Kiro's Stop fields."""
+    """Kiro's Stop fields, with the closing message from `assistant_response`."""
 
     stopHookActive: Flag = Field(default=False, validation_alias="stop_hook_active")
+    lastAssistantMessage: str = Field(default="", validation_alias="assistant_response")
 
 
 class KiroReadParams(ToolParams):

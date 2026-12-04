@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import Field, model_validator
 
 from cline_hooks.core.models import PostToolUseFields, StopFields
-from cline_hooks.core.payload import PayloadEnvelope, ToolParams, diff_envelope
+from cline_hooks.core.payload import PayloadEnvelope, ToolParams, diff_envelope, edit_blocks
 
 
 def _outcome_from_error(data: dict[str, Any]) -> dict[str, Any]:
@@ -58,8 +58,8 @@ class AntigravityReadParams(ToolParams):
 class AntigravityEditWriteParams(ToolParams):
     """Antigravity's file write and edit parameters.
 
-    `multi_replace_file_content` carries its edits as chunks in a shape
-    Antigravity does not document, so it normalises to a path alone.
+    `multi_replace_file_content` carries its edits as `ReplacementChunks`,
+    each rendered as one SEARCH/REPLACE block.
     """
 
     path: str | None = Field(default=None, validation_alias="TargetFile")
@@ -67,6 +67,9 @@ class AntigravityEditWriteParams(ToolParams):
 
     _diff = model_validator(mode="before")(
         diff_envelope("ReplacementContent", "CodeContent", search_key="TargetContent")
+    )
+    _chunks = model_validator(mode="before")(
+        edit_blocks("TargetContent", "ReplacementContent", list_key="ReplacementChunks")
     )
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
+from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.registry import hook_handler
 from cline_hooks.core.response import allow, feedback
 from cline_hooks.core.vocabulary import CanonicalHook
@@ -30,6 +31,25 @@ def _discard_agent_state(state_key: str) -> None:
     TaskStateStore().clear_blocks(state_key, discard_children=False)
 
 
+def _closing_message(hook: HookInput, stop_fields: StopFields | None) -> str:
+    """Return the turn's closing assistant text, from the payload or else the transcript.
+
+    Args:
+        hook: The hook input data.
+        stop_fields: The hook's own StopFields payload, if present.
+
+    Returns:
+        The payload's last assistant message, or, for a main session's Stop
+        that carries none, this turn's assistant text from the transcript.
+        A subagent's payload names the main session's transcript, so it gets
+        no fallback.
+    """
+    message = stop_fields.lastAssistantMessage if stop_fields else ""
+    if message or hook.hookName != CanonicalHook.STOP or not hook.transcriptPath:
+        return message
+    return get_protocol().transcript.turn_assistant_text(hook.transcriptPath)
+
+
 def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: StopFields | None) -> None:
     """Dispatch a Stop-shaped hook (main or subagent) to plugins.
 
@@ -55,7 +75,7 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
         transcript_path=hook.transcriptPath,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
-        last_assistant_message=stop_fields.lastAssistantMessage if stop_fields else "",
+        last_assistant_message=_closing_message(hook, stop_fields),
     )
     notes = list(result.notes)
     if result.block:

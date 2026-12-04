@@ -224,12 +224,13 @@ def diff_envelope(*keys: str, search_key: str = "") -> Callable[[dict[str, Any]]
     return validate
 
 
-def edit_blocks(old_key: str, new_key: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
-    """Build a before-validator that renders an `edits` list as SEARCH/REPLACE blocks.
+def edit_blocks(old_key: str, new_key: str, list_key: str = "edits") -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """Build a before-validator that renders a list of edits as SEARCH/REPLACE blocks.
 
     Args:
         old_key: Edit key holding the text an edit replaces.
         new_key: Edit key holding the replacement text.
+        list_key: Tool-input key holding the list of edits.
 
     Returns:
         A validator setting `diff` to one block per edit, in order, leaving
@@ -237,7 +238,7 @@ def edit_blocks(old_key: str, new_key: str) -> Callable[[dict[str, Any]], dict[s
     """
 
     def validate(data: dict[str, Any]) -> dict[str, Any]:
-        edits = data.get("edits")
+        edits = data.get(list_key)
         blocks = [
             _search_replace(edit.get(old_key), edit.get(new_key))
             for edit in (edits if isinstance(edits, list) else [])

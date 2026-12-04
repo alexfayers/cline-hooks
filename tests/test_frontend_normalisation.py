@@ -332,7 +332,7 @@ class TestKiroNormalisation:
         assert hook.model_dump() == {
             **_KIRO_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": "Done."},
         }
 
     def test_tools_shell(self) -> None:
@@ -391,7 +391,7 @@ class TestKiroNormalisation:
             **_KIRO_ENVELOPE,
             "taskId": "kiro-env-session",
             "hookName": "Stop",
-            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": "Done."},
         }
 
 
@@ -527,14 +527,18 @@ class TestAntigravityNormalisation:
             },
         }
 
-    def test_tools_multi_edit_normalises_to_a_path_alone(self) -> None:
+    def test_tools_multi_edit_carries_each_chunk_as_a_diff_block(self) -> None:
         hook = _parse("antigravity", "tools/MultiEdit", AntigravityProtocol)
         assert hook.model_dump() == {
             **_ANTIGRAVITY_ENVELOPE,
             "hookName": "PreToolUse",
             "preToolUse": {
                 "toolName": "replace_in_file",
-                "parameters": {"path": "/home/user/project/src/app.py"},
+                "parameters": {
+                    "path": "/home/user/project/src/app.py",
+                    "diff": "------- SEARCH\nold one\n=======\nnew one\n+++++++ REPLACE\n"
+                    "------- SEARCH\nold two\n=======\nnew two\n+++++++ REPLACE",
+                },
             },
         }
 
