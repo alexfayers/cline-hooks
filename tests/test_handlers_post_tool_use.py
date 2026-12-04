@@ -135,6 +135,28 @@ class TestHandlePostToolUse:
         context = cast("str", result.get("contextModification", ""))
         assert "It FAILED" in context
 
+    def test_failure_note_names_the_tool_and_its_error(self) -> None:
+        result = _run(_make_hook("bash", success=False, result="ls: cannot access 'x'\nmore detail"))
+        context = str((result or {}).get("contextModification", ""))
+        assert "Failed tool call `bash`: ls: cannot access 'x'" in context
+        assert "next call" in context
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            "3 work calls ran inline since the last fork or checkpoint. Delegate this work to a fork, then retry.",
+            "Error: WRONG SCOPE: You are writing to `x`. If intentional, run the exact same call again to proceed.",
+            "Tool execution was blocked",
+        ],
+    )
+    def test_no_failure_note_when_a_guard_stopped_the_call(self, result: str) -> None:
+        context = str((_run(_make_hook("codemode", success=False, result=result)) or {}).get("contextModification", ""))
+        assert "persist" not in context.lower()
+
+    def test_failure_note_fires_when_only_later_output_mentions_a_guard(self) -> None:
+        result = _run(_make_hook("bash", success=False, result="1 failed\nassert 'WRONG SCOPE' in text"))
+        assert "persist" in str((result or {}).get("contextModification", "")).lower()
+
     def test_failed_tool_for_subagent_does_not_fire_persist_reminder(self) -> None:
         hook = _make_hook("replace_in_file", success=False)
         hook.agentId = "agent-7"
