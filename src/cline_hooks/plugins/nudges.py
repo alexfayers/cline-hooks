@@ -17,6 +17,7 @@ from cline_hooks.core.vocabulary import (
     NO_RESET_TASK_START_SOURCES,
     SHELL_TOOLS,
     CanonicalHook,
+    CanonicalTool,
     PluginScope,
 )
 from cline_hooks.plugins.delegation import is_read_only_command
@@ -36,6 +37,7 @@ class _TurnsState:
     count: int = counter()
     edited: bool = False
     title_unreadable_noted: bool = False
+    asked: bool = False
 
 
 _store: PluginStateStore[_TurnsState] = PluginStateStore("turns-state.json", _TurnsState)
@@ -104,6 +106,20 @@ def has_edited(task_id: str) -> bool:
     return _store.get(task_id).edited
 
 
+def _set_asked(task_id: str, *, asked: bool) -> None:
+    """Record whether the session called the ask tool since the last user prompt.
+
+    Args:
+        task_id: The session or task identifier.
+        asked: True once the ask tool runs, False at each user prompt.
+    """
+
+    def mark(state: _TurnsState) -> None:
+        state.asked = asked
+
+    _store.update(task_id, mark)
+
+
 def reset(task_id: str) -> None:
     """Clear the turn count and edit record for a session.
 
@@ -124,6 +140,12 @@ _RETRO_REMINDER = (
     "You have completed {count} sessions since your last /retrospective. "
     "SHOULD run it to capture learnings across recent sessions."
 )
+
+_UNASKED_QUESTION_NUDGE = (
+    "UNASKED QUESTION - USE THE ASK TOOL: This turn ends on a question, but no {tools} call ran. "
+    "MUST ask the user through {tools}, or carry on without asking."
+)
+_TRAILING_MARKUP = " \t\r\n*_"
 
 _LATE_NIGHT_START = 22
 _EARLY_MORNING_END = 6
@@ -384,6 +406,8 @@ class NudgesPlugin(HooksPlugin):
             return None
         notes: list[str] = []
         if not is_subagent(kwargs):
+            if tool_name == CanonicalTool.ASK_USER:
+                _set_asked(task_id, asked=True)
             if tool_name in FILE_EDIT_TOOLS:
                 mark_edited(task_id)
                 if isinstance(workspace_roots, list):
@@ -401,7 +425,7 @@ class NudgesPlugin(HooksPlugin):
         return HookResult(notes=notes) if notes else None
 
     def _stop(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:
-        """Build the dismissed-issue nudge from the assistant's last turn.
+        """Build the dismissed-issue and unasked-question nudges from the assistant's last turn.
 
         Args:
             logger: This plugin's hook-scoped child logger.
@@ -411,14 +435,25 @@ class NudgesPlugin(HooksPlugin):
             A HookResult with the nudge, or None.
         """
         transcript_path = kwargs.get("transcript_path")
-        if not isinstance(transcript_path, str):
-            return None
-        text = get_protocol().transcript.turn_assistant_text(transcript_path)
-        if _contains_dismissal_signal(text):
+        protocol = get_protocol()
+        task_id = str(kwargs.get("task_id", ""))
+        notes: list[str] = []
+        if isinstance(transcript_path, str) and _contains_dismissal_signal(
+            protocol.transcript.turn_assistant_text(transcript_path)
+        ):
             logger.debug("Fired dismissed-issue nudge")
-            memory = memory_clause(str(kwargs.get("task_id", "")), "memory task/ entity or ")
-            return HookResult(notes=[_DISMISSAL_NUDGE.format(memory=memory)])
-        return None
+            memory = memory_clause(task_id, "memory task/ entity or ")
+            notes.append(_DISMISSAL_NUDGE.format(memory=memory))
+        ask_tools = [name for name, tool in protocol.tool_map.items() if tool == CanonicalTool.ASK_USER]
+        if (
+            ask_tools
+            and str(kwargs.get("last_assistant_message", "")).rstrip(_TRAILING_MARKUP).endswith("?")
+            and not is_subagent(kwargs)
+            and not _store.get(task_id).asked
+        ):
+            logger.debug("Fired unasked-question nudge")
+            notes.append(_UNASKED_QUESTION_NUDGE.format(tools=" or ".join(ask_tools)))
+        return HookResult(notes=notes) if notes else None
 
     def _user_prompt_submit(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:
         """Build the session-length, fan-out, timing, and signal reminders.
@@ -435,6 +470,7 @@ class NudgesPlugin(HooksPlugin):
         if not isinstance(task_id, str) or not isinstance(message, str):
             return None
         notes: list[str] = []
+        _set_asked(task_id, asked=False)
         turn_count = increment(task_id)
         if should_nudge_agents(turn_count, agent_use_count(task_id)):
             notes.append(_AGENT_NUDGE_REMINDER.format(turns=turn_count))

@@ -85,6 +85,7 @@ class PiProtocol(StandardPayloadProtocol):
         "tower_do_patch": CanonicalTool.BOOKKEEPING,
         "tower_do_status": CanonicalTool.BOOKKEEPING,
         "tower_do_talk": CanonicalTool.BOOKKEEPING,
+        "ask_user": CanonicalTool.ASK_USER,
     }
     envelope_model: ClassVar[type[PayloadEnvelope]] = PiEnvelope
     hook_models: ClassVar[Mapping[CanonicalHook, type[HookFields]]] = {

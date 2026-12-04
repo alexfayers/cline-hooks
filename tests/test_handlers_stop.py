@@ -387,6 +387,12 @@ class TestResearchTraceByAgent:
         assert "repeat it in FULL" in output
 
 
+@pytest.mark.parametrize(("agent", "ask_tool"), [("claude-code", "AskUserQuestion"), ("pi", "ask_user")])
+def test_a_closing_question_from_the_native_payload_names_the_ask_tool(agent: str, ask_tool: str) -> None:
+    output = _run_payload({**_NATIVE_STOP[agent], "last_assistant_message": "Which option should I use?"})
+    assert f"no {ask_tool} call ran" in output
+
+
 class TestHandleSubagentStop:
     def test_dispatches_with_the_subagent_state_key(self) -> None:
         captured: list[dict[str, object]] = []

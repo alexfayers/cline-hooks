@@ -263,6 +263,10 @@ class TestOpencodePlugin:
         assert out["synthetic"] == [{"sessionID": "main", "text": "keep going"}] * 2
         assert [p["stop_hook_active"] for p in payloads] == [False, True]
 
+    def test_stop_gets_the_closing_assistant_text(self, tmp_path: Path) -> None:
+        _, payloads = _run(tmp_path, "", [_idle()])
+        assert payloads[0]["last_assistant_message"] == "Done.\nShip it?"
+
     def test_stop_waits_for_the_sessions_own_background_work(self, tmp_path: Path) -> None:
         background = [{"kind": "subagent", "sessionID": "main", "childSessionID": "child-1"}]
         _, payloads = _run(tmp_path, "", [_idle(background=background)])

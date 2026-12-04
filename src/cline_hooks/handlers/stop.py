@@ -55,6 +55,7 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
         transcript_path=hook.transcriptPath,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        last_assistant_message=stop_fields.lastAssistantMessage if stop_fields else "",
     )
     notes = list(result.notes)
     if result.block:

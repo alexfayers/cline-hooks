@@ -23,6 +23,7 @@ class CanonicalTool(StrEnum):
     SEND_MESSAGE = "send_message"
     CODEMODE = "codemode"
     BOOKKEEPING = "bookkeeping"
+    ASK_USER = "ask_followup_question"
 
 
 class CanonicalHook(StrEnum):

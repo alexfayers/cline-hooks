@@ -175,7 +175,7 @@ class TestClaudeCodeNormalisation:
         assert hook.model_dump() == {
             **_CLAUDE_CODE_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": False},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
     def test_tools_read(self) -> None:
@@ -254,7 +254,7 @@ class TestClaudeCodeNormalisation:
             "agentType": "general-purpose",
             "agentId": "fixture-agent-id",
             "hookName": "SubagentStop",
-            "subagentStop": {"stopHookActive": False},
+            "subagentStop": {"stopHookActive": False, "lastAssistantMessage": "Done."},
         }
 
     def test_tools_mcp(self) -> None:
@@ -332,7 +332,7 @@ class TestKiroNormalisation:
         assert hook.model_dump() == {
             **_KIRO_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": False},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
     def test_tools_shell(self) -> None:
@@ -391,7 +391,7 @@ class TestKiroNormalisation:
             **_KIRO_ENVELOPE,
             "taskId": "kiro-env-session",
             "hookName": "Stop",
-            "stop": {"stopHookActive": False},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
 
@@ -481,7 +481,7 @@ class TestAntigravityNormalisation:
         assert hook.model_dump() == {
             **_ANTIGRAVITY_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": False},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
     def test_tools_read_carries_its_line_range(self) -> None:
@@ -656,7 +656,7 @@ class TestPiNormalisation:
         assert hook.model_dump() == {
             **_PI_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": False},
+            "stop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
     def test_subagent_stop(self) -> None:
@@ -666,7 +666,7 @@ class TestPiNormalisation:
             "agentType": "general-purpose",
             "agentId": "fixture-agent-id",
             "hookName": "SubagentStop",
-            "subagentStop": {"stopHookActive": False},
+            "subagentStop": {"stopHookActive": False, "lastAssistantMessage": ""},
         }
 
     @pytest.mark.parametrize("tool_name", ["process", "background_command"])
@@ -858,7 +858,7 @@ class TestOpencodeNormalisation:
         assert hook.model_dump() == {
             **_OPENCODE_ENVELOPE,
             "hookName": "Stop",
-            "stop": {"stopHookActive": True},
+            "stop": {"stopHookActive": True, "lastAssistantMessage": ""},
         }
 
     def test_child_session_is_a_subagent(self) -> None:

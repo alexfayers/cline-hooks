@@ -609,3 +609,13 @@ def test_a_hook_message_renders_as_one_muted_line_until_expanded(
     content = "Stop: tests failing\nrun them again"
     steps = [{"render": {"content": content, "expanded": expanded, "width": width, "outputPad": output_pad}}]
     assert _run_steps(tmp_path, {}, steps)["results"] == [rendered]
+
+
+def test_the_stop_hook_gets_the_closing_assistant_text(tmp_path: Path) -> None:
+    messages = [
+        {"role": "assistant", "content": [{"type": "text", "text": "Is it green?"}, {"type": "toolCall", "id": "c1"}]},
+        {"role": "toolResult", "content": [{"type": "text", "text": "ok"}]},
+        {"role": "assistant", "content": [{"type": "text", "text": "Done. "}, {"type": "text", "text": "Ship it?"}]},
+    ]
+    steps = [{"event": "agent_end", "payload": {"type": "agent_end", "messages": messages}}]
+    assert _sent_payloads(tmp_path, steps)[-1]["last_assistant_message"] == "Done. \nShip it?"

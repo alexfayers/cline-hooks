@@ -456,8 +456,16 @@ export default function (pi: ExtensionAPI) {
     };
   });
 
-  pi.on("agent_end", async (_event, ctx) => {
-    const outcome = await runHook(ctx, { hook_event_name: "agent_end", stop_hook_active: stopHookActive });
+  pi.on("agent_end", async (event, ctx) => {
+    const closing = event.messages.filter((message) => message.role === "assistant").pop();
+    const outcome = await runHook(ctx, {
+      hook_event_name: "agent_end",
+      stop_hook_active: stopHookActive,
+      last_assistant_message:
+        closing?.role === "assistant"
+          ? closing.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n")
+          : "",
+    });
     if (!outcome.blocked || !outcome.message) return;
     stopHookActive = true;
     pi.sendMessage(

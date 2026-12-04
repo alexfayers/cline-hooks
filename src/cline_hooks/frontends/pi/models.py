@@ -125,9 +125,10 @@ class PiUserPromptSubmit(UserPromptSubmitFields):
 
 
 class PiStop(StopFields):
-    """Pi's Stop fields; `stopHookActive` comes from `stop_hook_active`."""
+    """Pi's Stop fields, from `stop_hook_active` and `last_assistant_message`."""
 
     stopHookActive: Flag = Field(default=False, validation_alias="stop_hook_active")
+    lastAssistantMessage: str = Field(default="", validation_alias="last_assistant_message")
 
 
 class PiReadParams(ToolParams):
