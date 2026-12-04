@@ -30,6 +30,7 @@ from cline_hooks.state.memory import (
     reset as reset_memory,
 )
 from cline_hooks.state.retrospective import get_count, record_session
+from cline_hooks.state.store import flush_counts, session_counts
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
@@ -1061,6 +1062,38 @@ class TestPostToolUseHandbackRescue:
         assert result is not None
         context = cast("dict[str, str]", result["hookSpecificOutput"])["additionalContext"]
         assert "HANDBACK UNDELIVERABLE" in context
+
+
+class TestPiForkAgentCounts:
+    @pytest.mark.parametrize(
+        ("tool_name", "tool_input", "expected"),
+        [
+            ("fork", {"name": "secret-name", "task": "x"}, "fork:reader"),
+            ("fork", {"name": "n", "task": "x", "role": "writer", "model": "sonnet"}, "fork:writer:cold"),
+            ("fork", {"name": "n", "task": "x", "role": "team", "from": "base"}, "fork:team:from"),
+            ("fork", {"name": "n", "task": "x", "role": "my-own-role"}, "fork:other"),
+            ("fork", {"name": "n", "task": "x", "subagent_type": "secret"}, "fork:reader"),
+            ("fork_resume", {"name": "n", "task": "x"}, "fork_resume:kept"),
+            ("fork_resume", {"name": "n", "task": "x", "role": "writer"}, "fork_resume:writer"),
+        ],
+    )
+    def test_counts_a_fixed_code_never_the_fork_name(
+        self, use_plugins: Callable[..., None], tool_name: str, tool_input: dict[str, str], expected: str
+    ) -> None:
+        use_plugins(TrackingPlugin())
+        payload = {
+            "hook_event_name": "tool_result",
+            "session_id": "task-1",
+            "cwd": "/workspace",
+            "tool_name": tool_name,
+            "tool_input": tool_input,
+            "tool_response": {"success": True, "result": "x"},
+        }
+        hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
+        assert isinstance(hook, HookInputPostToolUse)
+        _run(hook)
+        flush_counts()
+        assert session_counts(hook.stateKey)["agents"] == {expected: 1}
 
 
 class TestPostToolUseChangedPaths:
