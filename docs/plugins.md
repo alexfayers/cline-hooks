@@ -12,7 +12,7 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 - Guards for files managed by llm-prompts
 - Research lookups, and the research trace at `Stop`
 - Tooling notes, startup blocks and context usage notes
-- Nudges for commit size, retrospectives, memory, delegation and plan handoff
+- Nudges for commit size, retrospectives, memory, delegation, plan handoff and untitled sessions
 - Handoff acknowledgement between sessions
 - Checkout lock: one editing session per file and per git working tree
 - Bash timeout: a Pi bash call with no timeout gets `DEFAULT_BASH_TIMEOUT_SECONDS` (`plugins/bash_timeout.py`)
