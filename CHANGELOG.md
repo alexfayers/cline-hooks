@@ -5,27 +5,45 @@
 
 ### Features
 
-* **core:** pass the raw tool name to plugins ([#384](https://github.com/fayers-ai/hooks/issues/384)) ([c5b31c3](https://github.com/fayers-ai/hooks/commit/c5b31c3dbe06417d49c31e6fa5260e449e1e43e4))
 * export the settings schema and config path for llm-prompts settings ([#389](https://github.com/fayers-ai/hooks/issues/389)) ([2341cce](https://github.com/fayers-ai/hooks/commit/2341ccecf42cbb5d160033ead2f66f76af1c0f1a))
-* **pi:** render blocked agent_end hook messages as one muted line ([#360](https://github.com/fayers-ai/hooks/issues/360)) ([eb45fe1](https://github.com/fayers-ai/hooks/commit/eb45fe17000ef1737448410d46f785a2f577bd25))
 * say how to recover when a plugin or the hook fails at start ([#387](https://github.com/fayers-ai/hooks/issues/387)) ([a49ff0f](https://github.com/fayers-ai/hooks/commit/a49ff0f2770e6d0e5e056739eb0ce79510990390))
+
+#### core
+
+* pass the raw tool name to plugins ([#384](https://github.com/fayers-ai/hooks/issues/384)) ([c5b31c3](https://github.com/fayers-ai/hooks/commit/c5b31c3dbe06417d49c31e6fa5260e449e1e43e4))
+
+#### pi
+
+* render blocked agent_end hook messages as one muted line ([#360](https://github.com/fayers-ai/hooks/issues/360)) ([eb45fe1](https://github.com/fayers-ai/hooks/commit/eb45fe17000ef1737448410d46f785a2f577bd25))
 
 
 ### Bug Fixes
 
-* **gate:** measure Claude MultiEdit edits ([#353](https://github.com/fayers-ai/hooks/issues/353)) ([d4c4b60](https://github.com/fayers-ai/hooks/commit/d4c4b60b626277c668c14e8fcba9f82268cdefe1))
 * keep a bounded or help watch in a fork's foreground ([#388](https://github.com/fayers-ai/hooks/issues/388)) ([5bb6262](https://github.com/fayers-ai/hooks/commit/5bb62620e717d77b2783ce542203d7b6981a8d2d))
 * name the tool or command to use in block messages ([#358](https://github.com/fayers-ai/hooks/issues/358)) ([cbc877b](https://github.com/fayers-ai/hooks/commit/cbc877bb61c314429589b0dc7bfae8eee240fce7))
-* **pi:** map fork_resume to spawn_agent ([#382](https://github.com/fayers-ai/hooks/issues/382)) ([252797b](https://github.com/fayers-ai/hooks/commit/252797b12b80d3506ff315c662ff4648ae98d1b2))
-* **pi:** say compact_now, not hand off, in context and plan notices ([#350](https://github.com/fayers-ai/hooks/issues/350)) ([b165fbf](https://github.com/fayers-ai/hooks/commit/b165fbfe109bb2b95835b0a374f47fe6dcfbd90e))
+
+#### gate
+
+* measure Claude MultiEdit edits ([#353](https://github.com/fayers-ai/hooks/issues/353)) ([d4c4b60](https://github.com/fayers-ai/hooks/commit/d4c4b60b626277c668c14e8fcba9f82268cdefe1))
+
+#### pi
+
+* map fork_resume to spawn_agent ([#382](https://github.com/fayers-ai/hooks/issues/382)) ([252797b](https://github.com/fayers-ai/hooks/commit/252797b12b80d3506ff315c662ff4648ae98d1b2))
+* say compact_now, not hand off, in context and plan notices ([#350](https://github.com/fayers-ai/hooks/issues/350)) ([b165fbf](https://github.com/fayers-ai/hooks/commit/b165fbfe109bb2b95835b0a374f47fe6dcfbd90e))
 
 
 ### Miscellaneous Chores
 
-* **deps:** update all non-major dependencies ([#377](https://github.com/fayers-ai/hooks/issues/377)) ([c8b8e15](https://github.com/fayers-ai/hooks/commit/c8b8e15c1e9e7158a7abef16405882e0e4a9665b))
-* **deps:** update all non-major dependencies ([#379](https://github.com/fayers-ai/hooks/issues/379)) ([bfb15cb](https://github.com/fayers-ai/hooks/commit/bfb15cb5cbeed08235d1cc370192585d9bddd019))
-* **lint:** drop the stale git_context ruff ignore ([#378](https://github.com/fayers-ai/hooks/issues/378)) ([8a83f2a](https://github.com/fayers-ai/hooks/commit/8a83f2a459e49aa1c8a13ca72071d42ea9be3c20))
 * stop passing PROJECTS_TOKEN to the dependencies workflow ([#351](https://github.com/fayers-ai/hooks/issues/351)) ([a2d41e1](https://github.com/fayers-ai/hooks/commit/a2d41e171c3a696e054e660cf78a68f1e8c9289b))
+
+#### deps
+
+* update all non-major dependencies ([#377](https://github.com/fayers-ai/hooks/issues/377)) ([c8b8e15](https://github.com/fayers-ai/hooks/commit/c8b8e15c1e9e7158a7abef16405882e0e4a9665b))
+* update all non-major dependencies ([#379](https://github.com/fayers-ai/hooks/issues/379)) ([bfb15cb](https://github.com/fayers-ai/hooks/commit/bfb15cb5cbeed08235d1cc370192585d9bddd019))
+
+#### lint
+
+* drop the stale git_context ruff ignore ([#378](https://github.com/fayers-ai/hooks/issues/378)) ([8a83f2a](https://github.com/fayers-ai/hooks/commit/8a83f2a459e49aa1c8a13ca72071d42ea9be3c20))
 
 ## [0.10.0](https://github.com/fayers-ai/hooks/compare/v0.9.0...v0.10.0) (2026-12-02)
 
