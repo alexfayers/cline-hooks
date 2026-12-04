@@ -68,6 +68,7 @@ class TrackToolUseKwargs(HookKwargs):
 
     task_id: str = ""
     tool_name: str = ""
+    raw_tool_name: str = ""
     parameters: dict[str, JsonValue] = Field(default_factory=dict)
     mcp_tool_name: str | None = None
     workspace_roots: list[str] = Field(default_factory=list)

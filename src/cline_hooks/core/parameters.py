@@ -173,6 +173,9 @@ class SpawnAgentParameters(ToolParameters):
 
     task: str = Field(default="", validation_alias=AliasChoices("task", "prompt"))
     subagent_type: str = ""
+    role: str = ""
+    model: str = ""
+    from_: str = Field(default="", validation_alias="from")
 
 
 @parameter_model(CanonicalTool.MCP)

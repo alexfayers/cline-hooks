@@ -94,6 +94,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
         PluginScope.TRACK_TOOL_USE,
         task_id=hook.stateKey,
         tool_name=tool_name,
+        raw_tool_name=hook.postToolUse.rawToolName,
         parameters=parameters,
         mcp_tool_name=mcp_tool_name,
         changed_paths=changed,
