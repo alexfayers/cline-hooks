@@ -46,8 +46,10 @@ def test_blocks_a_commit_overlapping_an_unpushed_commit_and_names_it(repo_state:
 
 
 @pytest.mark.parametrize("command", UNSUPPORTED_SYNTAX)
-def test_allows_a_commit_line_bashlex_cannot_parse(repo_state: MagicMock, command: str) -> None:
-    assert _guard(f"{command}; git commit -m tweak") is None
+def test_checks_a_commit_line_bashlex_cannot_parse(repo_state: MagicMock, command: str) -> None:
+    result = _guard(f"{command}; git commit -m tweak")
+    assert result is not None
+    assert "--fixup=<sha>" in str(result.block)
 
 
 @pytest.mark.parametrize("command", ["git commit -am tweak", "git add feature.txt && git commit -m tweak"])

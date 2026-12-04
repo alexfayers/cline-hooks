@@ -180,6 +180,7 @@ class TestTruncatedBodyGuard:
             "gh pr comment 3 --body 'text\n[more: offset 6000]'",
             "gh issue create --title t -b 'head\n[capped: 9000 chars, ref r1; result_fetch({ref, offset?})]\ntail'",
             "gh -R o/r issue edit 3 --body='text\n[more: offset 6000]\n'",
+            "[[ -n x ]] && gh pr comment 3 --body 'text\n[more: offset 6000]'",
         ],
     )
     def test_blocks_an_inline_body_holding_a_truncation_marker(self, command: str) -> None:

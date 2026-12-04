@@ -5,7 +5,7 @@ from itertools import pairwise
 import logging
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -16,26 +16,233 @@ logger = logging.getLogger("hooks.commands")
 
 _ESCAPE_OR_SINGLE_QUOTED = re.compile(r"\\.|'([^']*)'?", re.DOTALL)
 _UNCLOSED_BRACE_EXPANSION = re.compile(r"\$\{[^}]*\Z")
+_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
+_RESERVED_STARTS = frozenset({"if", "then", "else", "elif", "do", "while", "until", "!", "time"})
+_NON_COMMAND_HEADS = frozenset({"case", "for", "select", "function", "esac", "fi", "done"})
+_Outer = tuple[list[tuple[str, int, int]], list[str], int, str, bool]
+"""A substitution's enclosing segment, word, word start, redirect target and `[[` state."""
 
 
 def parse_command(command: str) -> list[bashlex.ast.node]:
-    """Parse a shell command with bashlex, rejecting input bashlex cannot finish parsing.
+    """Parse a shell command with bashlex, or split it with `_fallback_nodes` where bashlex cannot parse it.
 
-    Rejects a `${` with no `}` before the end of its single-quoted string, which bashlex parses forever.
+    Skips bashlex for a `${` with no `}` before the end of its single-quoted string, which bashlex parses forever.
 
     Returns:
         The parsed bashlex nodes.
-
-    Raises:
-        bashlex.errors.ParsingError: The command has an unclosed `${`, or bashlex rejects it.
     """
     import bashlex.errors  # ruff: ignore[import-outside-top-level]
 
-    for match in _ESCAPE_OR_SINGLE_QUOTED.finditer(command):
-        if match[1] and _UNCLOSED_BRACE_EXPANSION.search(match[1]):
-            msg = "unclosed ${"
-            raise bashlex.errors.ParsingError(msg, command, match.start())
-    nodes: list[bashlex.ast.node] = bashlex.parse(command)
+    if not any(
+        match[1] and _UNCLOSED_BRACE_EXPANSION.search(match[1]) for match in _ESCAPE_OR_SINGLE_QUOTED.finditer(command)
+    ):
+        try:
+            nodes: list[bashlex.ast.node] = bashlex.parse(command)
+        except (bashlex.errors.ParsingError, NotImplementedError):
+            pass
+        else:
+            return nodes
+    logger.debug("bashlex cannot parse the command, so it is split on its operators: %s", command)
+    return _fallback_nodes(command)
+
+
+def _fallback_nodes(command: str) -> list[bashlex.ast.node]:  # ruff: ignore[too-many-branches, too-many-statements, too-many-locals]
+    """Split a shell line into command nodes at each operator, newline, `(`, `{` and `}`.
+
+    Scans each `$(...)` and backtick substitution as its own commands and keeps it whole in the word around it.
+    Skips comments, heredoc bodies, arithmetic, case patterns, redirect targets, leading assignments and reserved words,
+    and the heads of `case`, `for`, `select` and `function`.
+    Each word keeps its position in the line.
+
+    Returns:
+        One `command` node of `word` parts per command found.
+    """
+    import bashlex.ast  # ruff: ignore[import-outside-top-level]
+
+    current: list[tuple[str, int, int]] = []
+    segments = [current]
+    stack: list[tuple[str, int, _Outer | None]] = []
+    heredocs: list[tuple[str, bool]] = []
+    word: list[str] | None = None
+    start, target, in_test = 0, "", False
+
+    def begin(at: int) -> list[str]:
+        nonlocal word, start
+        if word is None:
+            word, start = [], at
+        return word
+
+    def new_segment() -> None:
+        nonlocal current
+        current = []
+        segments.append(current)
+
+    def end_word(end: int) -> None:
+        nonlocal word, target, in_test
+        if word is None:
+            return
+        value, word = "".join(word), None
+        if target in {"<<", "<<-"}:
+            heredocs.append((value, target == "<<-"))
+        elif not target and value in {"{", "}"} and end - start == 1:
+            new_segment()
+        elif not target:
+            starts_test = value == "[[" and all(head in _RESERVED_STARTS for head, _, _ in current)
+            in_test = (in_test or starts_test) and value != "]]"
+            current.append((value, start, end))
+        target = ""
+
+    def split(end: int) -> None:
+        nonlocal target, in_test
+        end_word(end)
+        new_segment()
+        target, in_test = "", False
+
+    def open_substitution(at: int, kind: str) -> None:
+        nonlocal word, target, in_test
+        stack.append((kind, at, (current, begin(at), start, target, in_test)))
+        new_segment()
+        word, target, in_test = None, "", False
+
+    def close_substitution(end: int) -> None:
+        nonlocal current, word, start, target, in_test
+        end_word(end - 1)
+        _, at, saved = stack.pop()
+        current, word, start, target, in_test = cast("_Outer", saved)
+        word.append(command[at:end])
+
+    def arithmetic_end(at: int) -> int:
+        if not command.startswith("((", at + (command[at] == "$")):
+            return -1
+        depth = 0
+        for index in range(at, length):
+            depth += {"(": 1, ")": -1}.get(command[index], 0)
+            if depth == 1 and command[index] == ")":
+                return index + 1 if command[index + 1 : index + 2] == ")" else -1
+        return -1
+
+    def skip_heredocs(at: int) -> int:
+        while heredocs:
+            delimiter, tabs = heredocs.pop(0)
+            while at < length:
+                end = command.find("\n", at + 1)
+                end = length if end == -1 else end
+                line, at = command[at + 1 : end], end
+                if (line.lstrip("\t") if tabs else line) == delimiter:
+                    break
+        return at
+
+    i, length = 0, len(command)
+    while i < length:
+        char = command[i]
+        top = stack[-1][0] if stack else ""
+        if top == '"':
+            if char == '"':
+                stack.pop()
+            elif char == "\\":
+                begin(i).append(command[i + 1 : i + 2])
+                i += 1
+            elif char == "$" and (end := arithmetic_end(i)) != -1:
+                begin(i).append(command[i : end + 1])
+                i = end
+            elif command.startswith("$(", i) or char == "`":
+                open_substitution(i, "$(" if char == "$" else "`")
+                i += char == "$"
+            else:
+                begin(i).append(char)
+        elif char in " \t":
+            end_word(i)
+        elif char == "\n":
+            split(i)
+            i = skip_heredocs(i)
+        elif char == "\\":
+            if command[i + 1 : i + 2] != "\n":
+                begin(i).append(command[i + 1 : i + 2])
+            i += 1
+        elif command.startswith("$'", i):
+            close = i + 2
+            while close < length and command[close] != "'":
+                close += 2 if command[close] == "\\" else 1
+            begin(i).append(command[i + 2 : close])
+            i = close
+        elif char == "'":
+            close = command.find("'", i + 1)
+            close = length if close == -1 else close
+            begin(i).append(command[i + 1 : close])
+            i = close
+        elif char == '"':
+            begin(i)
+            stack.append(('"', i, None))
+        elif char == "#" and word is None:
+            end = command.find("\n", i)
+            i = (length if end == -1 else end) - 1
+        elif (char == "$" or word is None) and (end := arithmetic_end(i)) != -1:
+            if char == "$":
+                begin(i).append(command[i : end + 1])
+            i = end
+        elif command.startswith("${", i):
+            close = command.find("}", i)
+            close = length - 1 if close == -1 else close
+            begin(i).append(command[i : close + 1])
+            i = close
+        elif command.startswith("$(", i):
+            open_substitution(i, "$(")
+            i += 1
+        elif char == "`":
+            if top == "`":
+                close_substitution(i + 1)
+            else:
+                open_substitution(i, "`")
+        elif in_test and char in "()|&<>" and "".join(word or []) != "]]":
+            begin(i).append(char)
+        elif char in "<>" and command[i + 1 : i + 2] == "(":
+            open_substitution(i, "$(")
+            i += 1
+        elif command.startswith("()", i):
+            word = None
+            current.clear()
+            i += 1
+        elif char == "(":
+            split(i)
+            stack.append(("(", i, None))
+        elif char == ")":
+            if top == "$(":
+                close_substitution(i + 1)
+            else:
+                if top == "(":
+                    stack.pop()
+                else:
+                    word = None
+                    current.clear()
+                split(i)
+        elif char in "<>" or command.startswith("&>", i):
+            if word is not None and "".join(word).isdigit():
+                word = None
+            end_word(i)
+            end = i + 1
+            while end < length and command[end] in "<>&|":
+                end += 1
+            operator = command[i:end]
+            if operator == "<<" and command[end : end + 1] == "-":
+                operator, end = "<<-", end + 1
+            target = operator if operator in {"<<", "<<-"} else "redirect"
+            i = end - 1
+        elif char in ";&|":
+            split(i)
+        else:
+            begin(i).append(char)
+        i += 1
+    end_word(length)
+
+    nodes = []
+    for segment in segments:
+        while segment and (segment[0][0] in _RESERVED_STARTS or _ASSIGNMENT.match(segment[0][0])):
+            segment.pop(0)
+        if segment and segment[0][0] not in _NON_COMMAND_HEADS:
+            parts = [
+                bashlex.ast.node(kind="word", word=value, pos=(first, last), parts=[]) for value, first, last in segment
+            ]
+            nodes.append(bashlex.ast.node(kind="command", parts=parts, pos=(parts[0].pos[0], parts[-1].pos[1])))
     return nodes
 
 

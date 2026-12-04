@@ -153,7 +153,7 @@ def use_plugins() -> Iterator[Callable[..., None]]:
 
 
 FAKE_PLUGIN_PREFIX = "fakeep_"
-UNSUPPORTED_SYNTAX = ["echo $((1+2))", "case x in a) echo hi;; esac", "echo a'${b' x}"]
+UNSUPPORTED_SYNTAX = ["ls $((1+2))", "case x in a) ls;; esac", "ls a'${b' x}"]
 
 
 @pytest.fixture
