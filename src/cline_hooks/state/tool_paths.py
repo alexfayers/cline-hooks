@@ -33,12 +33,12 @@ def _kind_home(kind: str, home: Path | None) -> Path:
 
 
 def root(*, home: Path | None = None) -> Path:
-    """Return the folder that holds every tool's folders before they moved to the XDG folders.
+    """Return ``$LLM_PROMPTS_HOME``, else llm-prompts' data folder.
 
-    It is ``$LLM_PROMPTS_HOME``, else ``llm-prompts`` in the data home, on every platform.
+    ``$LLM_PROMPTS_HOME`` then holds every tool's folders. The data folder is ``llm-prompts``
+    in the data home, on every platform.
     With ``home``, it is ``.local/share/llm-prompts`` under ``home``, and no variable is read.
-    It is also the ``data`` folder of llm-prompts, so it MUST NOT be removed. Only the
-    `old_tool_dir` folders of other tools may be cleaned up.
+    It MUST NOT be removed.
     """
     if home is None and (override := os.environ.get(ROOT_ENV)):
         return Path(override).expanduser()
@@ -65,9 +65,9 @@ def tool_dir(tool: str, kind: str, *, home: Path | None = None) -> Path:
 def old_tool_dir(tool: str, kind: str, *, home: Path | None = None) -> Path:
     """Return the ``kind`` folder of ``tool`` under `root`, where it was before the XDG folders.
 
-    It is the same folder as `tool_dir` when ``$LLM_PROMPTS_HOME`` is set. After a migration,
-    only these folders may be cleaned up, and only when they differ from `tool_dir`.
-    `root` itself is never cleaned up.
+    It is the same folder as `tool_dir` when ``$LLM_PROMPTS_HOME`` is set and no ``home``
+    is given. Only list leftover files in it, and only when it differs from `tool_dir`.
+    Never read or remove them.
 
     Raises:
         ValueError: ``kind`` is not one of `KINDS`.
