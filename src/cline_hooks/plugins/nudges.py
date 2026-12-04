@@ -22,6 +22,7 @@ from cline_hooks.core.vocabulary import (
 )
 from cline_hooks.plugins.delegation import is_read_only_command
 from cline_hooks.state.agents import agent_use_count
+from cline_hooks.state.finished import live_keys
 from cline_hooks.state.memory import memory_available, memory_clause
 from cline_hooks.state.retrospective import record_session
 from cline_hooks.state.skills import is_wrap_up_skill
@@ -32,12 +33,13 @@ if TYPE_CHECKING:
 
 @dataclass
 class _TurnsState:
-    """Per-session user-prompt turn count and whether the session has edited a file."""
+    """Per-session turn count, edit and ask flags, and whether subagents ran at the last Stop."""
 
     count: int = counter()
     edited: bool = False
     title_unreadable_noted: bool = False
     asked: bool = False
+    awaiting_delegates: bool = False
 
 
 _store: PluginStateStore[_TurnsState] = PluginStateStore("turns-state.json", _TurnsState)
@@ -146,6 +148,11 @@ _UNASKED_QUESTION_NUDGE = (
     "MUST ask the user through {tools}, or carry on without asking."
 )
 _TRAILING_MARKUP = " \t\r\n*_"
+
+_DELEGATES_STOPPED_NUDGE = (
+    "DELEGATES STOPPED: No subagent is running any more, though some were when an earlier turn of yours ended. "
+    "MUST check that each one reported back and finished its task, and restart any that stopped early."
+)
 
 _LATE_NIGHT_START = 22
 _EARLY_MORNING_END = 6
@@ -344,6 +351,25 @@ def _title_note(task_id: str, turn_count: int, transcript_path: object) -> list[
     return [] if title else [_TITLE_NUDGE.format(command=reader.title_command)]
 
 
+def _delegates_went_quiet(task_id: str) -> bool:
+    """Record whether the lead's turn ends with subagents running, and spot when they have all stopped.
+
+    Args:
+        task_id: The lead session's identifier.
+
+    Returns:
+        True once, at the first lead Stop with no subagent live after a lead Stop that had one.
+    """
+    running = bool(live_keys(task_id))
+
+    def mark(state: _TurnsState) -> bool:
+        went_quiet = state.awaiting_delegates and not running
+        state.awaiting_delegates = running
+        return went_quiet
+
+    return _store.update(task_id, mark)
+
+
 class NudgesPlugin(HooksPlugin):
     """Assorted reminders: commit size, retrospective, dismissals, and prompt nudges."""
 
@@ -425,7 +451,7 @@ class NudgesPlugin(HooksPlugin):
         return HookResult(notes=notes) if notes else None
 
     def _stop(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:
-        """Build the dismissed-issue and unasked-question nudges from the assistant's last turn.
+        """Build the dismissed-issue, unasked-question and delegates-stopped nudges for a turn's end.
 
         Args:
             logger: This plugin's hook-scoped child logger.
@@ -453,6 +479,9 @@ class NudgesPlugin(HooksPlugin):
         ):
             logger.debug("Fired unasked-question nudge")
             notes.append(_UNASKED_QUESTION_NUDGE.format(tools=" or ".join(ask_tools)))
+        if not is_subagent(kwargs) and _delegates_went_quiet(task_id):
+            logger.debug("Fired delegates-stopped nudge")
+            notes.append(_DELEGATES_STOPPED_NUDGE)
         return HookResult(notes=notes) if notes else None
 
     def _user_prompt_submit(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:
