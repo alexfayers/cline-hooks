@@ -21,11 +21,8 @@ def _session_context_notes(**kwargs: object) -> HookResult | None:
         A HookResult carrying the notes, or None if neither applies.
     """
     workspace_roots = cast("list[str]", kwargs.get("workspace_roots") or [])
-    notes = [
-        note
-        for note in (get_git_context(workspace_roots), get_other_agents(str(kwargs.get("task_id") or "")))
-        if note is not None
-    ]
+    session = str(kwargs.get("task_id") or "").removesuffix(f":{kwargs.get('agent_id')}")
+    notes = [note for note in (get_git_context(workspace_roots), get_other_agents(session)) if note is not None]
     return HookResult(notes=notes) if notes else None
 
 

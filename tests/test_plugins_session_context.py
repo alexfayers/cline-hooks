@@ -27,9 +27,11 @@ def agent(index: int) -> dict[str, object]:
     }
 
 
-def start_notes(use_plugins: Callable[..., None], task_id: str = "s0") -> str:
+def start_notes(use_plugins: Callable[..., None], task_id: str = "s0", agent_id: str = "") -> str:
     use_plugins(SessionContextPlugin())
-    return "\n".join(collect_hook_results(load_plugins(), "TaskStart", task_id=task_id, workspace_roots=[]).notes)
+    return "\n".join(
+        collect_hook_results(load_plugins(), "TaskStart", task_id=task_id, workspace_roots=[], agent_id=agent_id).notes
+    )
 
 
 def test_other_running_agents_are_listed_without_the_session_itself(
@@ -45,6 +47,18 @@ def test_other_running_agents_are_listed_without_the_session_itself(
     assert shown[-1] == "  +1 more"
     assert len(shown) == MAX_OTHER_AGENTS + 1
     assert not any("/ws/0 " in line for line in shown)
+
+
+def test_a_subagent_leaves_its_own_session_out_of_the_list(
+    use_plugins: Callable[..., None], agents_cli: Callable[[str], object]
+) -> None:
+    set_protocol(ClaudeCodeProtocol("SessionStart"))
+    agents_cli(json.dumps([agent(0), agent(1)]))
+
+    notes = start_notes(use_plugins, task_id="s0:sub-1", agent_id="sub-1")
+
+    assert "/ws/1 " in notes
+    assert "/ws/0 " not in notes
 
 
 @pytest.mark.parametrize("output", ["", "not json", "{}"])
