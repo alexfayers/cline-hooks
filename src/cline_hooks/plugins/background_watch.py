@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     import logging
 
 _WATCH_COMMAND = re.compile(r"(?:^|[;&|(]\s*)llm-prompts\s+watch\s")
-_SHELL_SYNTAX = frozenset(";&|<>()$`\\\n\r*?[]{}~#")
+_SHELL_SYNTAX = frozenset("$`\\\n\r*?[]{}~")
 _FOREGROUND_TIMEOUT_CEILING = 600
 
 
@@ -22,9 +22,16 @@ def _bounded_watch(command: str) -> bool:
     """Return whether `command` is one plain `llm-prompts watch` call with `--help` or a short `--timeout`."""
     if _SHELL_SYNTAX.intersection(command):
         return False
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
     try:
-        tokens = shlex.split(command)
+        tokens = list(lexer)
     except ValueError:
+        return False
+    # shortcut: quoted operator or # tokens are detached too (fails safe),
+    # tell quoted from bare tokens if that blocks a real watch
+    if any(token.startswith("#") or not token.strip(lexer.punctuation_chars) for token in tokens):
         return False
     if tokens[1:2] != ["watch"] or tokens[0].rpartition("/")[2] != "llm-prompts":
         return False

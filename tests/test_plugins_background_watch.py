@@ -95,6 +95,7 @@ def test_an_external_guard_after_the_rewrite_in_the_plugin_list_still_sees_the_o
         f"{WATCH} --help",
         "/usr/bin/llm-prompts watch -h",
         "llm-prompts watch --help",
+        "llm-prompts watch gh-pr owner/repo#1 --until ci=pass --timeout 540",
     ],
 )
 def test_a_forks_bounded_or_help_watch_is_unchanged(capsys: pytest.CaptureFixture[str], command: str) -> None:
@@ -116,6 +117,12 @@ def test_a_forks_bounded_or_help_watch_is_unchanged(capsys: pytest.CaptureFixtur
         f"{WATCH} --timeout 5 \\\n--timeout 900",
         "llm-prompts watch --",
         f"{WATCH} x\r--help",
+        f"{WATCH} --timeout 5 | cat",
+        f"{WATCH} --timeout 5 >out",
+        f"{WATCH} #--timeout 5",
+        f"{WATCH} --timeout 5 a#b --timeout 900",
+        f"{WATCH} --timeout 5 &",
+        f"{WATCH} --timeout 5 2>&1",
     ],
 )
 def test_a_forks_unbounded_or_compound_watch_is_detached(capsys: pytest.CaptureFixture[str], command: str) -> None:
