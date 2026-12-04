@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from cline_hooks.core.transcript import TranscriptReader
+from cline_hooks.core.transcript import TranscriptReader, latest_entry_field
 
 logger = logging.getLogger("hooks")
 
@@ -19,6 +19,8 @@ _REPORT_TOOLS = frozenset({"SubagentHandback", "SendMessage"})
 
 class ClaudeCodeTranscriptReader(TranscriptReader):
     """Reads Claude Code's JSONL transcript, one JSON entry per line."""
+
+    title_command = "/rename"
 
     def context_tokens(self, transcript_path: str) -> int | None:
         """Return the current context-token count from a transcript file.
@@ -60,6 +62,17 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
         if latest_usage is None:
             return None
         return _sum_context_fields(latest_usage)
+
+    def session_title(self, transcript_path: str) -> str | None:
+        """Return the latest `/rename` title, skipping the automatic `ai-title` entries.
+
+        Args:
+            transcript_path: Path to the transcript JSONL file.
+
+        Returns:
+            The title, "" if none is set, or None if the file is unreadable.
+        """
+        return latest_entry_field(transcript_path, "custom-title", "customTitle")
 
     def is_teammate(self, transcript_path: str) -> bool:
         """Return True if the transcript's first message entry carries a team and agent name.
