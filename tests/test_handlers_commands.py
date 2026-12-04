@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import bashlex.errors
 import pytest
 
 from cline_hooks.handlers.commands import (
@@ -17,9 +16,76 @@ from cline_hooks.handlers.commands import (
 
 
 class TestParseCommand:
-    def test_rejects_an_unclosed_brace_expansion(self) -> None:
-        with pytest.raises(bashlex.errors.ParsingError):
-            parse_command("echo a'${b' x}")
+    def test_splits_an_unclosed_brace_expansion_without_bashlex(self) -> None:
+        commands = extract_commands(parse_command("echo a'${b' x}; git push"))
+        assert [(cmd.name, cmd.words) for cmd in commands] == [("echo", ["a${b", "x}"]), ("git", ["push"])]
+
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("[[ -n x ]] && git push origin", [("[[", ["-n", "x", "]]"]), ("git", ["push", "origin"])]),
+            ("a=(1 2); FOO=1 git push", [("1", ["2"]), ("git", ["push"])]),
+            ("ls $((1+2)) | gh pr create", [("ls", ["$((1+2))"]), ("gh", ["pr", "create"])]),
+            ('[[ -n "$(git push)" ]]', [("[[", ["-n", "$(git push)", "]]"]), ("git", ["push"])]),
+            (
+                '[[ -d .git ]] && git -C "$(git rev-parse --show-toplevel)" push --force',
+                [
+                    ("[[", ["-d", ".git", "]]"]),
+                    ("git", ["-C", "$(git rev-parse --show-toplevel)", "push", "--force"]),
+                    ("git", ["rev-parse", "--show-toplevel"]),
+                ],
+            ),
+            ("[[ x ]] && X=$(pwd)/y git push", [("[[", ["x", "]]"]), ("git", ["push"]), ("pwd", [])]),
+            (
+                "git commit -m \"$(cat <<'EOF'\nmsg; git push\nEOF\n)\" --no-verify",
+                [("git", ["commit", "-m", "$(cat <<'EOF'\nmsg; git push\nEOF\n)", "--no-verify"]), ("cat", [])],
+            ),
+            ('[[ x ]]; : > "$(git push)"', [("[[", ["x", "]]"]), (":", []), ("git", ["push"])]),
+            (
+                "[[ x ]]; case $CI in\n true) npm test;;\n *) ls;;\nesac",
+                [("[[", ["x", "]]"]), ("npm", ["test"]), ("ls", [])],
+            ),
+            (
+                "[[ $v =~ ^(true|false)$ ]] && git push",
+                [("[[", ["$v", "=~", "^(true|false)$", "]]"]), ("git", ["push"])],
+            ),
+            ("if [[ $c =~ ^(git|rm)$ ]]; then ls; fi", [("[[", ["$c", "=~", "^(git|rm)$", "]]"]), ("ls", [])]),
+            ("[[ -n $x ]]&& git push", [("[[", ["-n", "$x", "]]"]), ("git", ["push"])]),
+            ("[[ x ]]; rm -f $((2*(n+1)))", [("[[", ["x", "]]"]), ("rm", ["-f", "$((2*(n+1)))"])]),
+            ("x=$((cd r; git push) 2>&1); [[ x ]]", [("cd", ["r"]), ("git", ["push"]), ("[[", ["x", "]]"])]),
+            ("f() { git push; }; [[ x ]]", [("git", ["push"]), ("[[", ["x", "]]"])]),
+            (
+                "[[ x ]] && gh pr create --body-file <(echo b) --title x",
+                [
+                    ("[[", ["x", "]]"]),
+                    ("gh", ["pr", "create", "--body-file", "<(echo b)", "--title", "x"]),
+                    ("echo", ["b"]),
+                ],
+            ),
+            ("[[ x ]]; function f { git push; }", [("[[", ["x", "]]"]), ("git", ["push"])]),
+            ("(( n <<= 1 )); [[ x ]]\ngit push", [("[[", ["x", "]]"]), ("git", ["push"])]),
+            ("cat <<-EOF\n  EOF\n\tEOF\n[[ x ]]", [("cat", []), ("[[", ["x", "]]"])]),
+            ("[[ x ]] && ls $'a\\'; rm -f x'", [("[[", ["x", "]]"]), ("ls", ["a\\'; rm -f x"])]),
+            ("if [[ x ]]; then\n  ./gradlew test 2>&1 >log\nfi", [("[[", ["x", "]]"]), ("gradlew", ["test"])]),
+            (
+                "cat <<'EOF' >f\ngit push\nEOF\n[[ x ]] && gh pr create",
+                [("cat", []), ("[[", ["x", "]]"]), ("gh", ["pr", "create"])],
+            ),
+            ("[[ x ]] # git push", [("[[", ["x", "]]"])]),
+            ("case $x in a) git push;; esac", [("git", ["push"])]),
+        ],
+    )
+    def test_splits_a_line_bashlex_cannot_parse(self, command: str, expected: list[tuple[str, list[str]]]) -> None:
+        assert [(cmd.name, cmd.words) for cmd in extract_commands(parse_command(command))] == expected
+
+    def test_keeps_word_positions_of_a_line_bashlex_cannot_parse(self) -> None:
+        command = "[[ x ]] && ./gradlew  'a b'"
+        (_, cmd) = extract_commands(parse_command(command))
+        assert (cmd.typed_name, command[: cmd.name_end], command[: cmd.word_ends[0]]) == (
+            "./gradlew",
+            "[[ x ]] && ./gradlew",
+            command,
+        )
 
     def test_parses_closed_brace_expansions(self) -> None:
         commands = extract_commands(parse_command('echo "${x:-a b}"; git push'))

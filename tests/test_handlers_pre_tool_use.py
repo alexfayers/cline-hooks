@@ -249,6 +249,11 @@ class TestUnsupportedShellSyntax:
     def test_command_bashlex_cannot_parse_is_allowed(self, command: str) -> None:
         assert _run("execute_command", {"command": command}) is None
 
+    def test_rule_is_checked_inside_a_command_bashlex_cannot_parse(self) -> None:
+        result = _run("execute_command", {"command": "[[ -n x ]] && rm -f file.txt"})
+        assert result is not None
+        assert "rm -f" in cast("str", result.get("errorMessage", "")).lower()
+
 
 class TestEchoTrueBlock:
     def test_standalone_true_is_blocked(self) -> None:
