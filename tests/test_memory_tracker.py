@@ -4,7 +4,6 @@ import threading
 
 import pytest
 
-from cline_hooks.state.jsonfile import read_json
 import cline_hooks.state.memory as memory_tracker_module
 from cline_hooks.state.memory import (
     has_memory_writes,
@@ -98,8 +97,7 @@ class TestConcurrentWrites:
         for thread in threads:
             thread.join()
 
-        data: dict[str, list[str]] = read_json(memory_tracker_module._state_path(), {})
-        assert sorted(data[_TASK]) == sorted(tool_names)
+        assert memory_tracker_module._writes.get(_TASK).tools == sorted(tool_names)
 
 
 class TestMemoryAvailability:
