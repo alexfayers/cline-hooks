@@ -1,5 +1,88 @@
 # Changelog
 
+## [0.12.0](https://github.com/fayers-ai/hooks/compare/v0.11.0...v0.12.0) (2026-12-05)
+
+
+### Features
+
+#### guards
+
+* flag AI-tell words in edits, commit messages and replies ([#411](https://github.com/fayers-ai/hooks/issues/411)) ([3116811](https://github.com/fayers-ai/hooks/commit/3116811b53fb3e73902f7142a9116c22bf43fe8c))
+
+#### nudges
+
+* nudge an untitled session to set a title ([#407](https://github.com/fayers-ai/hooks/issues/407)) ([eebb4f0](https://github.com/fayers-ai/hooks/commit/eebb4f07d47c78f8fbe3bd58e8b636be28b12992))
+* nudge the lead when every running subagent has stopped ([#410](https://github.com/fayers-ai/hooks/issues/410)) ([d199b39](https://github.com/fayers-ai/hooks/commit/d199b395231aff7d1f917f7e895f044dbb5b1383))
+* nudge when a turn ends on a question without the ask tool ([#406](https://github.com/fayers-ai/hooks/issues/406)) ([7e29e3a](https://github.com/fayers-ai/hooks/commit/7e29e3ab7671aa9e083f03f04b8c3e5b1d65afc8))
+
+#### session-context
+
+* list the other running agents at session start ([#404](https://github.com/fayers-ai/hooks/issues/404)) ([ce96fce](https://github.com/fayers-ai/hooks/commit/ce96fceff6ea8e3ee3b2271022dcad2a59455923))
+
+#### state
+
+* a teammate's Stop marks it finished and its next prompt revives it ([#424](https://github.com/fayers-ai/hooks/issues/424)) ([0e1a974](https://github.com/fayers-ai/hooks/commit/0e1a974616e00e9964fa147a42c849827107aecb))
+* let a plugin state store opt out of context anchors ([#420](https://github.com/fayers-ai/hooks/issues/420)) ([3d7eff5](https://github.com/fayers-ai/hooks/commit/3d7eff58982ba5876334539b26722e358c88d51f))
+* version the shared store and prune entries untouched for 30 days ([#425](https://github.com/fayers-ai/hooks/issues/425)) ([6bd0452](https://github.com/fayers-ai/hooks/commit/6bd04529a996ffcef75823af0efe2a9225b9813f))
+
+#### tracking
+
+* count a pi fork call as a fixed role code, not spawn_agent ([#405](https://github.com/fayers-ai/hooks/issues/405)) ([e494fa5](https://github.com/fayers-ai/hooks/commit/e494fa54baa1d5534fbaf84c3ffd4ab59e265143))
+
+
+### Bug Fixes
+
+#### background-watch
+
+* allow # in a bounded watch target ([#391](https://github.com/fayers-ai/hooks/issues/391)) ([1ab8a18](https://github.com/fayers-ai/hooks/commit/1ab8a18a60e0231704301bd44a03b97959cd135e))
+
+#### command-rules
+
+* allow standalone cat, head and tail ([#413](https://github.com/fayers-ai/hooks/issues/413)) ([dc5a61e](https://github.com/fayers-ai/hooks/commit/dc5a61e2dfcd481db2e12a537f6bb78d04efe234))
+
+#### commands
+
+* check commands in lines bashlex cannot parse ([#397](https://github.com/fayers-ai/hooks/issues/397)) ([9bbd9ff](https://github.com/fayers-ai/hooks/commit/9bbd9ff67ae8b129efd3b7d012f32e6e36ebfc34))
+* keep each command's name as typed ([#392](https://github.com/fayers-ai/hooks/issues/392)) ([6ae04a3](https://github.com/fayers-ai/hooks/commit/6ae04a3ec967c2f564240779b440f020b8f71312))
+
+#### fork-watch
+
+* block a fork's unbounded watch with how to wait instead of detaching it ([#409](https://github.com/fayers-ai/hooks/issues/409)) ([3cb1e97](https://github.com/fayers-ai/hooks/commit/3cb1e972443c711eb35801dd77bfb49d768af1da))
+
+#### frontends
+
+* read Kiro and Antigravity fields the nudges and edit guards missed ([#412](https://github.com/fayers-ai/hooks/issues/412)) ([c637826](https://github.com/fayers-ai/hooks/commit/c6378261af35756da6285ca8b28cafc9bed2a86c))
+
+#### paths
+
+* drop the old-path copy and platformdirs ([#396](https://github.com/fayers-ai/hooks/issues/396)) ([9f7e611](https://github.com/fayers-ai/hooks/commit/9f7e6116cedf5f87ae29a7c27016867a1782cb33))
+
+#### payload
+
+* read Claude Code Bash stdout as the PostToolUse result ([#408](https://github.com/fayers-ai/hooks/issues/408)) ([ea6c3b9](https://github.com/fayers-ai/hooks/commit/ea6c3b95b94a4b38495c0a179d64fd8e418b7ec8))
+
+#### persistence
+
+* name the failed tool and skip guard stops in the failure note ([#400](https://github.com/fayers-ai/hooks/issues/400)) ([bdf6f36](https://github.com/fayers-ai/hooks/commit/bdf6f36fdc0b01a9b523d1bab5433104ee461482))
+
+#### state
+
+* expire a live subagent that goes silent ([#417](https://github.com/fayers-ai/hooks/issues/417)) ([542309f](https://github.com/fayers-ai/hooks/commit/542309fd6e7d22aceaebd018e4fa55f03aa5c3b7))
+
+
+### Performance Improvements
+
+#### just
+
+* run checks at low priority ([#415](https://github.com/fayers-ai/hooks/issues/415)) ([347bcb0](https://github.com/fayers-ai/hooks/commit/347bcb0c95f2360b8fc271b02d09875c18dd9836))
+
+
+### Miscellaneous Chores
+
+#### deps
+
+* update all non-major dependencies ([#423](https://github.com/fayers-ai/hooks/issues/423)) ([6e65651](https://github.com/fayers-ai/hooks/commit/6e656518cfd68124cf7d70a8211ebe0eefe5b3ec))
+
 ## [0.11.0](https://github.com/fayers-ai/hooks/compare/v0.10.0...v0.11.0) (2026-12-04)
 
 
