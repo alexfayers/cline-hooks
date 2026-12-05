@@ -2,24 +2,26 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 import logging
-from typing import TYPE_CHECKING, cast
 
-from cline_hooks.state.jsonfile import discard_key, discard_prefix, read_json, updated_json
-from cline_hooks.state.paths import get_data_dir
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from cline_hooks.core.state import PluginStateStore
 
 logger = logging.getLogger("hooks.state.memory")
 
 
-def _state_path() -> Path:
-    return get_data_dir() / "memory-state.json"
+@dataclass
+class _MemoryWrites:
+    tools: list[str] = field(default_factory=list)
 
 
-def _available_path() -> Path:
-    return get_data_dir() / "memory-available.json"
+@dataclass
+class _Availability:
+    available: bool = False
+
+
+_writes = PluginStateStore("memory-state.json", _MemoryWrites, anchored=False)
+_availability = PluginStateStore("memory-available.json", _Availability, anchored=False)
 
 
 _MEMORY_WRITE_TOOLS: frozenset[str] = frozenset({
@@ -48,8 +50,7 @@ def record_mcp_call(task_id: str, server_name: str, tool_name: str) -> None:
         tool_name: The normalised MCP tool name.
     """
     if "memory" in server_name.lower() or tool_name in _MEMORY_TOOLS:
-        with updated_json(_available_path(), cast("dict[str, bool]", {})) as data:
-            data[_session_key(task_id)] = True
+        _availability.claim(_session_key(task_id), "available")
 
 
 def memory_available(task_id: str) -> bool:
@@ -61,8 +62,7 @@ def memory_available(task_id: str) -> bool:
     Returns:
         True once a memory MCP call has succeeded in the session.
     """
-    data: dict[str, bool] = read_json(_available_path(), {})
-    return data.get(_session_key(task_id), False)
+    return _availability.get(_session_key(task_id)).available
 
 
 def memory_clause(task_id: str, clause: str) -> str:
@@ -97,10 +97,7 @@ def record_memory_write(task_id: str, tool_name: str) -> None:
         task_id: The session or task identifier.
         tool_name: The memory-write tool that was called.
     """
-    with updated_json(_state_path(), cast("dict[str, list[str]]", {})) as data:
-        writes = set(data.get(task_id, []))
-        writes.add(tool_name)
-        data[task_id] = sorted(writes)
+    _writes.update(task_id, lambda state: setattr(state, "tools", sorted({*state.tools, tool_name})))
 
 
 def has_memory_writes(task_id: str) -> bool:
@@ -112,8 +109,7 @@ def has_memory_writes(task_id: str) -> bool:
     Returns:
         True if at least one memory-write tool was called.
     """
-    data: dict[str, list[str]] = read_json(_state_path(), {})
-    return bool(data.get(task_id))
+    return bool(_writes.get(task_id).tools)
 
 
 def reset(task_id: str) -> None:
@@ -122,6 +118,5 @@ def reset(task_id: str) -> None:
     Args:
         task_id: The session or task identifier.
     """
-    discard_key(_state_path(), task_id)
-    discard_prefix(_state_path(), f"{task_id}:")
-    discard_key(_available_path(), task_id)
+    _writes.reset(task_id)
+    _availability.reset(task_id)
