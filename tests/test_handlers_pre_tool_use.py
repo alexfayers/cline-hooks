@@ -157,34 +157,6 @@ class TestGrepBlock:
         assert result is None
 
 
-class TestHeadTailBlock:
-    def test_head_standalone_is_blocked(self) -> None:
-        result = _run("execute_command", {"command": "head -n 10 file.txt"})
-        assert result is not None
-        assert "sed -n" in cast("str", result.get("errorMessage", ""))
-
-    def test_head_piped_to_non_build_not_blocked(self) -> None:
-        result = _run("execute_command", {"command": "ls | head"})
-        assert result is None
-
-    def test_tail_standalone_is_blocked(self) -> None:
-        result = _run("execute_command", {"command": "tail -n 20 file.log"})
-        assert result is not None
-        assert "sed -n" in cast("str", result.get("errorMessage", ""))
-
-    def test_tail_follow_without_build_not_blocked(self) -> None:
-        result = _run("execute_command", {"command": "tail -f service.log"})
-        assert result is None
-
-    def test_tail_follow_uppercase_not_blocked(self) -> None:
-        result = _run("execute_command", {"command": "tail -F service.log"})
-        assert result is None
-
-    def test_tail_combined_follow_flag_not_blocked(self) -> None:
-        result = _run("execute_command", {"command": "tail -100f service.log"})
-        assert result is None
-
-
 class TestBuildOutputFilterScope:
     @pytest.mark.parametrize(
         "command",
@@ -219,10 +191,10 @@ class TestBuildOutputFilterScope:
 
 
 class TestCatBlock:
-    def test_standalone_cat_is_blocked(self) -> None:
-        result = _run("execute_command", {"command": "cat /path/to/file.py"})
-        assert result is not None
-        assert "sed -n" in cast("str", result.get("errorMessage", ""))
+    @pytest.mark.parametrize("command", ["cat /path/to/file.py", "head -n 10 file.txt", "tail -n 20 file.log"])
+    def test_standalone_file_read_is_allowed(self, command: str) -> None:
+        result = _run("execute_command", {"command": command})
+        assert result is None
 
     def test_cat_piped_to_other_command_is_allowed(self) -> None:
         result = _run("execute_command", {"command": "cat file.json | python3 -c 'import json'"})

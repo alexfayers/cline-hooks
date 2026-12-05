@@ -409,20 +409,6 @@ def _is_standalone_print(cmd: ParsedCommand, all_commands: list[ParsedCommand]) 
     return len(all_commands) == 1 and not cmd.redirect_outputs
 
 
-def _is_follow(cmd: ParsedCommand) -> bool:
-    """Return True when tail is following a file (-f / -F / --follow)."""
-    return any(
-        flag.startswith("--follow")
-        or (flag.startswith("-") and not flag.startswith("--") and ("f" in flag[1:] or "F" in flag[1:]))
-        for flag in cmd.flags
-    )
-
-
-def _is_standalone_tail(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
-    """Return True when tail is standalone reading a file, excluding live follow."""
-    return len(all_commands) == 1 and not _is_follow(cmd)
-
-
 class CommandRulesSpec:
     """Extension point for contributing shell command rules."""
 
@@ -437,7 +423,7 @@ class CommandRulesSpec:
 
 
 def _read_instead() -> str:
-    """Return how to read a file without cat, head or tail, in the active frontend's words."""
+    """Return how to read a file without a shell filter, in the active frontend's words."""
     protocol = get_protocol()
     if CanonicalTool.READ in protocol.tool_map.values():
         return f"the {protocol.native_tool_name(CanonicalTool.READ)} tool"
@@ -498,11 +484,6 @@ class CommandRulesPlugin(HooksPlugin):
                 validator=validate_git_commit_test_name,
             ),
             CommandRule(
-                command="cat",
-                message=f"MUST read files with {read_instead}, not cat.",
-                validator=_is_standalone,
-            ),
-            CommandRule(
                 command="grep",
                 message=f"MUST NOT filter build output with grep - MUST read the whole log with {read_instead}.",
                 validator=_filters_build_output,
@@ -513,19 +494,9 @@ class CommandRulesPlugin(HooksPlugin):
                 validator=_filters_build_output,
             ),
             CommandRule(
-                command="head",
-                message=f"MUST read files with {read_instead}, not head.",
-                validator=_is_standalone,
-            ),
-            CommandRule(
                 command="tail",
                 message=f"MUST NOT filter build output with tail - MUST read the whole log with {read_instead}.",
                 validator=_filters_build_output,
-            ),
-            CommandRule(
-                command="tail",
-                message=f"MUST read files with {read_instead}, not tail.",
-                validator=_is_standalone_tail,
             ),
             *(
                 CommandRule(

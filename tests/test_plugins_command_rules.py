@@ -260,9 +260,6 @@ class TestBlockMessagesNameAnAlternative:
     @pytest.mark.parametrize(
         ("command", "expected"),
         [
-            ("cat file.txt", "the Read tool"),
-            ("head -n 5 file.txt", "the Read tool"),
-            ("tail -n 5 file.txt", "the Read tool"),
             ("just build > b.log; grep x b.log", "the Read tool"),
             ("git commit -m 'a\nb'", 'git commit -m "<one line>"'),
             ("git commit -F m.txt", 'git commit -m "<one line>"'),
@@ -295,8 +292,8 @@ class TestBlockMessagesNameAnAlternative:
         self, use_plugins: Callable[..., None], protocol: type[Protocol], tool_name: str
     ) -> None:
         set_protocol(protocol())
-        use_plugins(CommandRulesPlugin())
+        use_plugins(CommandRulesPlugin(), BuildToolsPlugin())
         rules = [rule for rules in collect_contributions(CommandRulesSpec.command_rules, list) for rule in rules]
-        violated = _violated(rules, "cat file.txt")
+        violated = _violated(rules, "just build > b.log; tail b.log")
         assert violated is not None
         assert f"the {tool_name} tool" in violated.message
