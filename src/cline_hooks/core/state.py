@@ -175,14 +175,19 @@ def _written(key: str, entry: dict[str, Any], state: dict[str, Any], counters: f
 class PluginStateStore[StateT: "DataclassInstance"]:
     """Reads/writes one plugin's per-task-keyed JSON state file."""
 
-    def __init__(self, filename: str, state_type: type[StateT], path: Path | None = None) -> None:
+    def __init__(
+        self, filename: str, state_type: type[StateT], path: Path | None = None, *, anchored: bool = True
+    ) -> None:
         """Configure the store's backing file and per-task dataclass shape.
 
         Args:
             filename: The state file's name in the cline-hooks data directory.
             state_type: The dataclass type used for each task's state entry.
             path: An explicit backing file path, overriding the data-dir default.
+            anchored: Whether state written in a context that was later rewound is dropped.
+                Pass False for a record that must outlive the context.
         """
+        self._anchored = anchored
         self._filename = filename
         self._explicit_path = path
         self._state_type = state_type
@@ -194,6 +199,12 @@ class PluginStateStore[StateT: "DataclassInstance"]:
     def _path(self) -> Path:
         return self._explicit_path if self._explicit_path is not None else get_data_dir() / self._filename
 
+    def _visible(self, key: str, entry: dict[str, Any]) -> dict[str, Any]:
+        return _visible(key, entry) if self._anchored else (entry if isinstance(entry, dict) else {})
+
+    def _written(self, key: str, entry: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
+        return _written(key, entry, state, self._counters) if self._anchored else state
+
     def _read_all(self) -> dict[str, dict[str, Any]]:
         """Read the whole state file, returning empty on a missing or corrupt file.
 
@@ -201,7 +212,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
             Mapping of task IDs to their raw state field dicts, as the current context sees them.
         """
         data: dict[str, dict[str, Any]] = read_json(self._path, {})
-        return {key: _visible(key, entry) for key, entry in data.items()} if isinstance(data, dict) else {}
+        return {key: self._visible(key, entry) for key, entry in data.items()} if isinstance(data, dict) else {}
 
     def _parse(self, entry: dict[str, Any]) -> StateT:
         """Build a state instance from a raw entry, falling back to defaults.
@@ -241,9 +252,9 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         """
         with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
             entry = data.get(task_id, {})
-            state = self._parse(_visible(task_id, entry))
+            state = self._parse(self._visible(task_id, entry))
             result = mutate(state)
-            data[task_id] = _written(task_id, entry, dataclasses.asdict(state), self._counters)
+            data[task_id] = self._written(task_id, entry, dataclasses.asdict(state))
         return result
 
     def consume(self, task_id: str, flag: str) -> bool:
@@ -290,9 +301,9 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         """
         with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
             for task_id, entry in data.items():
-                state = self._parse(_visible(task_id, entry))
+                state = self._parse(self._visible(task_id, entry))
                 mutate(state)
-                data[task_id] = _written(task_id, entry, dataclasses.asdict(state), self._counters)
+                data[task_id] = self._written(task_id, entry, dataclasses.asdict(state))
 
     def reset(self, task_id: str) -> None:
         """Clear the state entry for a task and every per-agent entry nested under it.
@@ -324,7 +335,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
             keys = [task_id] if task_id in data else []
             keys += [key for key in data if key.startswith(prefix) and (finished is None or key in finished)]
-            return [self._parse(_visible(key, data.pop(key))) for key in keys]
+            return [self._parse(self._visible(key, data.pop(key))) for key in keys]
 
 
 @dataclasses.dataclass

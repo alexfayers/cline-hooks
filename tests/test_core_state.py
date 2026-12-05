@@ -285,6 +285,13 @@ class TestContextAnchors:
         set_hook_context("task-1", "a2", ["a2"])
         assert memory.has_memory_writes("task-1")
 
+    def test_an_unanchored_store_keeps_state_after_a_rewind_past_it(self, tmp_path: Path) -> None:
+        store = PluginStateStore("list.json", _ListState, tmp_path / "list.json", anchored=False)
+        set_hook_context("task-1", "a1", ["a1"])
+        store.update("task-1", _appender("kept"))
+        set_hook_context("task-1", "a2", ["a2"])
+        assert store.get("task-1") == _ListState(["kept"])
+
     def test_a_workspace_change_is_noted_again_after_a_rewind_past_it(self) -> None:
         set_hook_context("task-1", "a1", ["a1"])
         workspace.should_note_workspace_change("task-1", ["/a"])
