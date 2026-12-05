@@ -545,7 +545,7 @@ def _connect(socket_path: Path) -> socket.socket:
 
 
 def _spawn() -> subprocess.Popen[bytes]:
-    """Start `cline-hook serve` fully detached, with only the env it needs.
+    """Start `cline-hook serve` fully detached in `/`, so the cwd cannot shadow imports, with only the env it needs.
 
     Returns:
         The server process.
@@ -557,6 +557,7 @@ def _spawn() -> subprocess.Popen[bytes]:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         env=env,
+        cwd="/",
         start_new_session=True,
         close_fds=True,
     )
