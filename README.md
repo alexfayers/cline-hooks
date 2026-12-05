@@ -22,7 +22,7 @@
 | src/cline\_hooks/core/protocol.py                       |       93 |        3 |        8 |        1 |     96% |196, 267-268 |
 | src/cline\_hooks/core/registry.py                       |       15 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/core/response.py                       |       38 |        0 |       12 |        0 |    100% |           |
-| src/cline\_hooks/core/state.py                          |      166 |        2 |       36 |        2 |     98% |  165, 169 |
+| src/cline\_hooks/core/state.py                          |      200 |        2 |       50 |        2 |     98% |  188, 192 |
 | src/cline\_hooks/core/timing.py                         |        5 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/transcript.py                     |       42 |        1 |        4 |        1 |     96% |74, 159-\>156 |
 | src/cline\_hooks/core/user\_install.py                  |       25 |        0 |        4 |        0 |    100% |           |
@@ -116,7 +116,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6912** |  **568** | **1892** |  **112** | **91%** |           |
+| **TOTAL**                                               | **6946** |  **568** | **1906** |  **112** | **91%** |           |
 
 
 ## Setup coverage badge
