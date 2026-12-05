@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 import time
-from typing import TYPE_CHECKING
 
-from cline_hooks.state.jsonfile import discard_prefix, read_json, updated_json
-from cline_hooks.state.paths import get_data_dir
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from cline_hooks.core.state import PluginStateStore
 
 logger = logging.getLogger("hooks.state.finished")
 
@@ -18,8 +14,13 @@ _LIVE_EXPIRY_SECONDS = 30 * 60
 _TOUCH_INTERVAL_SECONDS = 60
 
 
-def _state_path() -> Path:
-    return get_data_dir() / "finished-agents.json"
+@dataclass
+class _Subagent:
+    finished: bool | None = None
+    seen: float | None = None
+
+
+_store: PluginStateStore[_Subagent] = PluginStateStore("finished-agents.json", _Subagent, anchored=False)
 
 
 def mark_finished(state_key: str) -> None:
@@ -28,20 +29,21 @@ def mark_finished(state_key: str) -> None:
     Args:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
-    empty: dict[str, bool | float] = {}
-    with updated_json(_state_path(), empty) as data:
-        data[state_key] = True
+    _store.update(state_key, lambda state: setattr(state, "finished", True))
 
 
 def mark_started(state_key: str) -> None:
-    """Record that a subagent is live, clearing any finished flag from an earlier run.
+    """Record that a subagent has started, clearing any earlier finished record.
 
     Args:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
-    empty: dict[str, bool | float] = {}
-    with updated_json(_state_path(), empty) as data:
-        data[state_key] = time.time()
+
+    def start(state: _Subagent) -> None:
+        state.finished = False
+        state.seen = time.time()
+
+    _store.update(state_key, start)
 
 
 def touch_live(state_key: str) -> None:
@@ -51,13 +53,10 @@ def touch_live(state_key: str) -> None:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
     now = time.time()
-    data: dict[str, bool | float] = read_json(_state_path(), {})
-    seen = data.get(state_key)
-    if isinstance(seen, bool) or not isinstance(seen, float) or now - seen < _TOUCH_INTERVAL_SECONDS:
+    seen = _store.get(state_key).seen
+    if seen is None or now - seen < _TOUCH_INTERVAL_SECONDS:
         return
-    empty: dict[str, bool | float] = {}
-    with updated_json(_state_path(), empty) as data:
-        data[state_key] = now
+    _store.update(state_key, lambda state: setattr(state, "seen", now))
 
 
 def finished_keys(task_id: str) -> set[str]:
@@ -69,9 +68,7 @@ def finished_keys(task_id: str) -> set[str]:
     Returns:
         Every finished per-agent state key nested under the session.
     """
-    data: dict[str, bool | float] = read_json(_state_path(), {})
-    prefix = f"{task_id}:"
-    return {key for key, seen in data.items() if key.startswith(prefix) and seen is True}
+    return {key for key, state in _store.nested(task_id).items() if state.finished is True}
 
 
 def live_keys(task_id: str) -> set[str]:
@@ -84,12 +81,10 @@ def live_keys(task_id: str) -> set[str]:
         Every live per-agent state key nested under the session.
     """
     now = time.time()
-    data: dict[str, bool | float] = read_json(_state_path(), {})
-    prefix = f"{task_id}:"
     return {
         key
-        for key, seen in data.items()
-        if key.startswith(prefix) and not isinstance(seen, bool) and now - seen < _LIVE_EXPIRY_SECONDS
+        for key, state in _store.nested(task_id).items()
+        if state.finished is False and state.seen is not None and now - state.seen < _LIVE_EXPIRY_SECONDS
     }
 
 
@@ -99,4 +94,4 @@ def reset(task_id: str) -> None:
     Args:
         task_id: The session or task identifier.
     """
-    discard_prefix(_state_path(), f"{task_id}:")
+    _store.reset(task_id)
