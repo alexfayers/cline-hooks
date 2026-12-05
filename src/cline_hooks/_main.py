@@ -24,6 +24,7 @@ import cline_hooks.handlers.pre_tool_use  # ruff: ignore[unused-import]
 import cline_hooks.handlers.stop  # ruff: ignore[unused-import]
 import cline_hooks.handlers.task_lifecycle  # ruff: ignore[unused-import]
 import cline_hooks.handlers.user_prompt  # ruff: ignore[unused-import]
+from cline_hooks.state.finished import touch_live
 from cline_hooks.state.paths import get_data_dir
 from cline_hooks.state.store import flush_counts
 from cline_hooks.uninstall import uninstall_cline, uninstall_copilot
@@ -231,6 +232,8 @@ def _parse_hook(payload: RawPayload) -> tuple[Protocol, HookInput]:
     proto.configure_logging()
     hook = proto.parse(payload)
     set_hook_context(hook.stateKey, hook.anchorId, hook.contextAnchors)
+    if hook.liveKey:
+        touch_live(hook.liveKey)
     _invocation_filter.frontend = proto.frontend_spec.name if proto.frontend_spec else "-"
     _invocation_filter.agent = hook.agentId or hook.agentType or "main"
     return proto, hook

@@ -84,6 +84,17 @@ class TranscriptReader(ABC):
         """
         return False
 
+    def team_lead_session_id(self, transcript_path: str) -> str | None:
+        """Return the session id of the lead of the team a teammate transcript belongs to.
+
+        Args:
+            transcript_path: Path to the transcript, as named by the payload.
+
+        Returns:
+            The lead's session id, or None if not a teammate or it cannot be determined.
+        """
+        return None
+
     def subagent_report(self, transcript_path: str, agent_id: str) -> str:
         """Return the final report a subagent wrote in its own transcript.
 

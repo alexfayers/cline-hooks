@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import TYPE_CHECKING
 
 from cline_hooks.state.jsonfile import discard_prefix, read_json, updated_json
@@ -12,6 +13,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 logger = logging.getLogger("hooks.state.finished")
+
+_LIVE_EXPIRY_SECONDS = 30 * 60
+_TOUCH_INTERVAL_SECONDS = 60
 
 
 def _state_path() -> Path:
@@ -24,7 +28,7 @@ def mark_finished(state_key: str) -> None:
     Args:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
-    empty: dict[str, bool] = {}
+    empty: dict[str, bool | float] = {}
     with updated_json(_state_path(), empty) as data:
         data[state_key] = True
 
@@ -35,9 +39,25 @@ def mark_started(state_key: str) -> None:
     Args:
         state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
     """
-    empty: dict[str, bool] = {}
+    empty: dict[str, bool | float] = {}
     with updated_json(_state_path(), empty) as data:
-        data[state_key] = False
+        data[state_key] = time.time()
+
+
+def touch_live(state_key: str) -> None:
+    """Refresh a live subagent's last-seen time, so only one that went silent expires.
+
+    Args:
+        state_key: The subagent's per-agent state key (`<task_id>:<agent_id>`).
+    """
+    now = time.time()
+    data: dict[str, bool | float] = read_json(_state_path(), {})
+    seen = data.get(state_key)
+    if isinstance(seen, bool) or not isinstance(seen, float) or now - seen < _TOUCH_INTERVAL_SECONDS:
+        return
+    empty: dict[str, bool | float] = {}
+    with updated_json(_state_path(), empty) as data:
+        data[state_key] = now
 
 
 def finished_keys(task_id: str) -> set[str]:
@@ -49,11 +69,13 @@ def finished_keys(task_id: str) -> set[str]:
     Returns:
         Every finished per-agent state key nested under the session.
     """
-    return _keys_nested_under(task_id, finished=True)
+    data: dict[str, bool | float] = read_json(_state_path(), {})
+    prefix = f"{task_id}:"
+    return {key for key, seen in data.items() if key.startswith(prefix) and seen is True}
 
 
 def live_keys(task_id: str) -> set[str]:
-    """Return the state keys of a session's subagents that have started and not stopped.
+    """Return the state keys of a session's subagents that have started, not stopped and not gone silent.
 
     Args:
         task_id: The session or task identifier.
@@ -61,13 +83,14 @@ def live_keys(task_id: str) -> set[str]:
     Returns:
         Every live per-agent state key nested under the session.
     """
-    return _keys_nested_under(task_id, finished=False)
-
-
-def _keys_nested_under(task_id: str, *, finished: bool) -> set[str]:
-    data: dict[str, bool] = read_json(_state_path(), {})
+    now = time.time()
+    data: dict[str, bool | float] = read_json(_state_path(), {})
     prefix = f"{task_id}:"
-    return {key for key, is_finished in data.items() if key.startswith(prefix) and is_finished is finished}
+    return {
+        key
+        for key, seen in data.items()
+        if key.startswith(prefix) and not isinstance(seen, bool) and now - seen < _LIVE_EXPIRY_SECONDS
+    }
 
 
 def reset(task_id: str) -> None:
