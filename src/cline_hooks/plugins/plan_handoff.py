@@ -68,14 +68,7 @@ def consume_plan_nudge(task_id: str) -> bool:
     Returns:
         True if a plan-handoff nudge is pending for this session.
     """
-
-    def decide(state: _PlanState) -> bool:
-        if not state.pending_nudge:
-            return False
-        state.pending_nudge = False
-        return True
-
-    return _store.update(task_id, decide)
+    return _store.consume(task_id, "pending_nudge")
 
 
 def reset(task_id: str) -> None:

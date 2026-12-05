@@ -246,6 +246,42 @@ class PluginStateStore[StateT: "DataclassInstance"]:
             data[task_id] = _written(task_id, entry, dataclasses.asdict(state), self._counters)
         return result
 
+    def consume(self, task_id: str, flag: str) -> bool:
+        """Clear a boolean state field for a task, reporting whether it was set.
+
+        Args:
+            task_id: The session or task identifier.
+            flag: The name of the boolean field to consume.
+
+        Returns:
+            True only for the first call after the field was set.
+        """
+
+        def clear(state: StateT) -> bool:
+            was_set = bool(getattr(state, flag))
+            setattr(state, flag, False)
+            return was_set
+
+        return self.update(task_id, clear)
+
+    def claim(self, task_id: str, flag: str) -> bool:
+        """Set a boolean state field for a task, reporting whether it was unset.
+
+        Args:
+            task_id: The session or task identifier.
+            flag: The name of the boolean field to claim.
+
+        Returns:
+            True only for the first call for the task.
+        """
+
+        def set_flag(state: StateT) -> bool:
+            was_unset = not getattr(state, flag)
+            setattr(state, flag, True)
+            return was_unset
+
+        return self.update(task_id, set_flag)
+
     def update_all(self, mutate: Callable[[StateT], object]) -> None:
         """Mutate every task's state under an exclusive lock, persisting the result.
 

@@ -308,3 +308,23 @@ class TestContextAnchors:
             "gone.json",
             "locked.json",
         ])
+
+
+@dataclass
+class _FlagState:
+    armed: bool = False
+
+
+class TestConsumeAndClaim:
+    def test_consume_fires_once_per_arming(self, tmp_path: Path) -> None:
+        store = PluginStateStore("s.json", _FlagState, path=tmp_path / "s.json")
+        assert store.consume("t", "armed") is False
+        store.update("t", lambda state: setattr(state, "armed", True))
+        assert store.consume("t", "armed") is True
+        assert store.consume("t", "armed") is False
+
+    def test_claim_succeeds_once_per_task(self, tmp_path: Path) -> None:
+        store = PluginStateStore("s.json", _FlagState, path=tmp_path / "s.json")
+        assert store.claim("t", "armed") is True
+        assert store.claim("t", "armed") is False
+        assert store.claim("other", "armed") is True
