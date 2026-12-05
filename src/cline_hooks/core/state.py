@@ -10,7 +10,6 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.state.finished import finished_keys
 from cline_hooks.state.jsonfile import discard_key, discard_prefix, read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
@@ -240,6 +239,18 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         """
         return self._parse(self._read_all().get(task_id, {}))
 
+    def nested(self, task_id: str) -> dict[str, StateT]:
+        """Return the per-agent state entries nested under a task, keyed by their state key.
+
+        Args:
+            task_id: The session or task identifier.
+
+        Returns:
+            Each `<task_id>:<agent_id>` entry in file order.
+        """
+        prefix = f"{task_id}:"
+        return {key: self._parse(entry) for key, entry in self._read_all().items() if key.startswith(prefix)}
+
     def update[ResultT](self, task_id: str, mutate: Callable[[StateT], ResultT]) -> ResultT:
         """Mutate a task's state under an exclusive lock, persisting the result.
 
@@ -331,6 +342,8 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         prefix = f"{task_id}:"
         if not any(key == task_id or key.startswith(prefix) for key in self._read_all()):
             return []
+        from cline_hooks.state.finished import finished_keys  # ruff: ignore[import-outside-top-level]
+
         finished = finished_keys(task_id) if finished_only else None
         with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
             keys = [task_id] if task_id in data else []
