@@ -8,6 +8,7 @@ from cline_hooks.core.registry import hook_handler
 from cline_hooks.core.response import allow
 from cline_hooks.core.timing import TIME_FORMAT, local_now
 from cline_hooks.core.vocabulary import CanonicalHook
+from cline_hooks.state.finished import mark_started
 from cline_hooks.state.skills import record_command
 
 if TYPE_CHECKING:
@@ -48,6 +49,8 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
     Args:
         hook: The hook input data.
     """
+    if hook.isTeammate and hook.liveKey:
+        mark_started(hook.liveKey)
     message = hook.userPromptSubmit.userMessage if hook.userPromptSubmit else ""
     if not message:
         return

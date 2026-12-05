@@ -59,7 +59,7 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
         stop_fields: The hook's own StopFields payload, if present.
     """
     discards_agent_state = canonical_hook is CanonicalHook.SUBAGENT_STOP and bool(hook.agentId)
-    if canonical_hook is CanonicalHook.SUBAGENT_STOP and hook.liveKey:
+    if (canonical_hook is CanonicalHook.SUBAGENT_STOP or hook.isTeammate) and hook.liveKey:
         mark_finished(hook.liveKey)
     if stop_fields and stop_fields.stopHookActive:
         if discards_agent_state:
