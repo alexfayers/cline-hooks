@@ -98,7 +98,8 @@ def handle_subagent_start(hook: HookInputSubagentStart) -> None:
     """
     if hook.agentId:
         record_agent_start(hook.taskId, hook.agentId)
-        mark_started(hook.stateKey)
+    if hook.liveKey:
+        mark_started(hook.liveKey)
     result = collect_hook_results(
         load_plugins(),
         CanonicalHook.SUBAGENT_START,
