@@ -1,3 +1,5 @@
+low := `command -v nice > /dev/null && echo "nice -n 10"`
+
 @_default: lint _checks
 
 [parallel]
@@ -18,19 +20,19 @@ lint-check: _uv
     uv run ruff format --check src/ tests/
 
 type-check: _uv
-    uv run mypy src/ tests/
+    {{low}} uv run mypy src/ tests/
 
 @_pnpm:
     pnpm install --frozen-lockfile --silent
 
 ts-lint: _pnpm
-    pnpm exec biome check
+    {{low}} pnpm exec biome check
 
 ts-type-check: _pnpm
-    pnpm exec tsc -p tsconfig.json
+    {{low}} pnpm exec tsc -p tsconfig.json
 
 test *args: _uv
-    uv run pytest -vv --nf {{args}}
+    {{low}} uv run pytest -vv --nf {{args}}
 
 test-cov: (test "--cov")
 
