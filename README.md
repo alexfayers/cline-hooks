@@ -106,7 +106,7 @@
 | src/cline\_hooks/state/disabled\_plugins.py             |       27 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/finished.py                      |       39 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/jsonfile.py                      |       33 |        0 |        6 |        0 |    100% |           |
-| src/cline\_hooks/state/memory.py                        |       37 |        0 |        2 |        0 |    100% |           |
+| src/cline\_hooks/state/memory.py                        |       33 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/names.py                         |       15 |       15 |        0 |        0 |      0% |      7-28 |
 | src/cline\_hooks/state/paths.py                         |       12 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/retrospective.py                 |       30 |        0 |        4 |        0 |    100% |           |
@@ -116,7 +116,7 @@
 | src/cline\_hooks/state/tool\_usage.py                   |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/workspace.py                     |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       34 |        2 |       10 |        1 |     93% |     51-52 |
-| **TOTAL**                                               | **6916** |  **569** | **1890** |  **112** | **91%** |           |
+| **TOTAL**                                               | **6912** |  **569** | **1890** |  **112** | **91%** |           |
 
 
 ## Setup coverage badge
