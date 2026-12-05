@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.core.state import ANCHOR_TTL_SECONDS, PluginStateStore, counter, set_hook_context
-from cline_hooks.state import agents, memory, skills
+from cline_hooks.state import agents, memory, skills, workspace
 from cline_hooks.state.finished import mark_finished
 
 if TYPE_CHECKING:
@@ -284,6 +284,14 @@ class TestContextAnchors:
         memory.record_memory_write("task-1", "add_observations")
         set_hook_context("task-1", "a2", ["a2"])
         assert memory.has_memory_writes("task-1")
+
+    def test_a_workspace_change_is_noted_again_after_a_rewind_past_it(self) -> None:
+        set_hook_context("task-1", "a1", ["a1"])
+        workspace.should_note_workspace_change("task-1", ["/a"])
+        set_hook_context("task-1", "a2", ["a1", "a2"])
+        assert workspace.should_note_workspace_change("task-1", ["/b"])
+        set_hook_context("task-1", "a3", ["a1", "a3"])
+        assert workspace.should_note_workspace_change("task-1", ["/b"])
 
     def test_writing_anchors_prunes_other_sessions_anchor_files_past_the_ttl(self, tmp_path: Path) -> None:
         anchors_dir = tmp_path / "context-anchors"
