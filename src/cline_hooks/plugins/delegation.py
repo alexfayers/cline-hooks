@@ -55,14 +55,7 @@ def should_nudge_inline_work(task_id: str) -> bool:
     Returns:
         True only on the first call for this task_id.
     """
-
-    def decide(state: _DelegationState) -> bool:
-        if state.nudged:
-            return False
-        state.nudged = True
-        return True
-
-    return _store.update(task_id, decide)
+    return _store.claim(task_id, "nudged")
 
 
 def reset(task_id: str) -> None:
