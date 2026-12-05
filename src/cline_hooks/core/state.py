@@ -10,11 +10,11 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.state.jsonfile import discard_key, discard_prefix, read_json, updated_json
+from cline_hooks.state.jsonfile import read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
     from _typeshed import DataclassInstance
@@ -22,11 +22,34 @@ if TYPE_CHECKING:
 logger = logging.getLogger("hooks.state")
 
 
+def _from_unversioned(raw: dict[str, Any]) -> dict[str, Any]:
+    return {"version": 1, "entries": dict(raw), "touched": {}}
+
+
+_MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {0: _from_unversioned}
+
+
+def _envelope(raw: dict[str, Any]) -> dict[str, Any]:
+    """Return the current-version state envelope for a stored file, migrating an older shape.
+
+    Returns:
+        The envelope, or an empty one where the version is newer than this code knows or the shape is malformed.
+    """
+    version = raw.get("version", 0)
+    while version in _MIGRATIONS:
+        raw = _MIGRATIONS[version](raw)
+        version = raw["version"]
+    valid = version == _STATE_VERSION and isinstance(raw.get("entries"), dict) and isinstance(raw.get("touched"), dict)
+    return raw if valid else {"version": _STATE_VERSION, "entries": {}, "touched": {}}
+
+
 def _anchors_dir() -> Path:
     return get_data_dir() / "context-anchors"
 
 
 ANCHOR_TTL_SECONDS = 7 * 24 * 60 * 60
+STATE_TTL_SECONDS = 30 * 24 * 60 * 60
+_STATE_VERSION = 1
 _LAYERS = "_layers"
 _COUNTER = "counter"
 
@@ -204,14 +227,35 @@ class PluginStateStore[StateT: "DataclassInstance"]:
     def _written(self, key: str, entry: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
         return _written(key, entry, state, self._counters) if self._anchored else state
 
+    def _raw_entries(self) -> dict[str, dict[str, Any]]:
+        return cast("dict[str, dict[str, Any]]", _envelope(read_json(self._path, {}))["entries"])
+
+    @contextlib.contextmanager
+    def _locked(self) -> Generator[dict[str, dict[str, Any]], None, None]:
+        """Yield the raw entries under an exclusive lock, stamping the changed ones and pruning the stale."""
+        with updated_json(self._path, cast("dict[str, Any]", {})) as raw:
+            envelope = _envelope(raw)
+            entries, touched = envelope["entries"], envelope["touched"]
+            before = copy.deepcopy(entries)
+            yield entries  # ruff: ignore[fallible-context-manager]
+            now = time.time()
+            for key, entry in entries.items():
+                if key not in touched or before.get(key) != entry:
+                    touched[key] = now
+            for key in [key for key in entries if touched[key] < now - STATE_TTL_SECONDS]:
+                del entries[key]
+            envelope["touched"] = {key: touched[key] for key in entries}
+            if envelope is not raw:
+                raw.clear()
+                raw.update(envelope)
+
     def _read_all(self) -> dict[str, dict[str, Any]]:
         """Read the whole state file, returning empty on a missing or corrupt file.
 
         Returns:
             Mapping of task IDs to their raw state field dicts, as the current context sees them.
         """
-        data: dict[str, dict[str, Any]] = read_json(self._path, {})
-        return {key: self._visible(key, entry) for key, entry in data.items()} if isinstance(data, dict) else {}
+        return {key: self._visible(key, entry) for key, entry in self._raw_entries().items()}
 
     def _parse(self, entry: dict[str, Any]) -> StateT:
         """Build a state instance from a raw entry, falling back to defaults.
@@ -261,7 +305,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         Returns:
             Whatever the mutation returned.
         """
-        with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
+        with self._locked() as data:
             entry = data.get(task_id, {})
             state = self._parse(self._visible(task_id, entry))
             result = mutate(state)
@@ -310,7 +354,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         Args:
             mutate: Called with each task's current state, mutating it in place.
         """
-        with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
+        with self._locked() as data:
             for task_id, entry in data.items():
                 state = self._parse(self._visible(task_id, entry))
                 mutate(state)
@@ -322,8 +366,12 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         Args:
             task_id: The session or task identifier.
         """
-        discard_key(self._path, task_id)
-        discard_prefix(self._path, f"{task_id}:")
+        prefix = f"{task_id}:"
+        if not any(key == task_id or key.startswith(prefix) for key in self._raw_entries()):
+            return
+        with self._locked() as data:
+            for key in [key for key in data if key == task_id or key.startswith(prefix)]:
+                del data[key]
 
     def drain(self, task_id: str, *, finished_only: bool = False) -> list[StateT]:
         """Remove and return a task's state entry and the per-agent entries nested under it.
@@ -345,7 +393,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         from cline_hooks.state.finished import finished_keys  # ruff: ignore[import-outside-top-level]
 
         finished = finished_keys(task_id) if finished_only else None
-        with updated_json(self._path, cast("dict[str, dict[str, Any]]", {})) as data:
+        with self._locked() as data:
             keys = [task_id] if task_id in data else []
             keys += [key for key in data if key.startswith(prefix) and (finished is None or key in finished)]
             return [self._parse(self._visible(key, data.pop(key))) for key in keys]
