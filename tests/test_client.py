@@ -67,6 +67,26 @@ def test_an_event_spawns_the_server_and_answers_as_in_process(client: Client, tm
     assert client.socket_path.exists()
 
 
+def test_a_stdlib_named_file_in_the_cwd_does_not_stop_the_spawned_server(client: Client, tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "types.py").write_text("raise ImportError('shadowed')\n", encoding="utf-8")
+
+    subprocess.run(
+        [sys.executable, "-P", "-m", "cline_hooks"],
+        input=_stdin("Stop"),
+        env={**client.env, "CLINE_HOOKS_SERVER": "1"},
+        cwd=work,
+        capture_output=True,
+        text=True,
+        timeout=_TIMEOUT_SECONDS,
+        check=False,
+    )
+
+    assert client.socket_path.exists()
+    assert not (client.runtime / "cline-hooks" / "server-unavailable").exists()
+
+
 def test_a_spawned_server_binds_in_the_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
     env = {**client.env, "LLM_PROMPTS_HOME": str(tmp_path / "h")}
     del env["XDG_RUNTIME_DIR"]
