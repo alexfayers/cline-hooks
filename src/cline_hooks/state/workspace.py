@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING, cast
 
-from cline_hooks.state.jsonfile import discard_key, discard_prefix, updated_json
-from cline_hooks.state.paths import get_data_dir
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from cline_hooks.core.state import PluginStateStore
 
 logger = logging.getLogger("hooks.state.workspace")
 
 
-def _state_path() -> Path:
-    return get_data_dir() / "workspace-state.json"
+@dataclass
+class _Workspace:
+    roots: list[str] | None = None
+
+
+_store: PluginStateStore[_Workspace] = PluginStateStore("workspace-state.json", _Workspace)
 
 
 def record_workspace(task_id: str, workspace_roots: list[str]) -> None:
@@ -27,8 +27,7 @@ def record_workspace(task_id: str, workspace_roots: list[str]) -> None:
     """
     if not workspace_roots:
         return
-    with updated_json(_state_path(), cast("dict[str, list[str]]", {})) as data:
-        data[task_id] = list(workspace_roots)
+    _store.update(task_id, lambda state: setattr(state, "roots", list(workspace_roots)))
 
 
 def should_note_workspace_change(task_id: str, workspace_roots: list[str]) -> bool:
@@ -47,12 +46,13 @@ def should_note_workspace_change(task_id: str, workspace_roots: list[str]) -> bo
     """
     if not workspace_roots:
         return False
-    with updated_json(_state_path(), cast("dict[str, list[str]]", {})) as data:
-        previous = data.get(task_id)
-        if previous == list(workspace_roots):
-            return False
-        data[task_id] = list(workspace_roots)
-    return previous is not None
+
+    def note(state: _Workspace) -> bool:
+        previous = state.roots
+        state.roots = list(workspace_roots)
+        return previous is not None and previous != state.roots
+
+    return _store.update(task_id, note)
 
 
 def reset(task_id: str) -> None:
@@ -61,5 +61,4 @@ def reset(task_id: str) -> None:
     Args:
         task_id: The session or task identifier.
     """
-    discard_key(_state_path(), task_id)
-    discard_prefix(_state_path(), f"{task_id}:")
+    _store.reset(task_id)
