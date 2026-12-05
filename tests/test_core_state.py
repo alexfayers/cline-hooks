@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from cline_hooks.core.state import ANCHOR_TTL_SECONDS, PluginStateStore, counter, set_hook_context
+from cline_hooks.core.state import ANCHOR_TTL_SECONDS, STATE_TTL_SECONDS, PluginStateStore, counter, set_hook_context
 from cline_hooks.state import agents, memory, skills, workspace
 from cline_hooks.state.finished import mark_finished
 
@@ -81,7 +81,7 @@ class TestPluginStateStore:
         store.update("task-1", _setter(1))
         store.update("task-1:agent-b", _setter(3))
         assert store.drain("task-1") == [_SampleState(count=1), _SampleState(count=2), _SampleState(count=3)]
-        assert json.loads(path.read_text()) == {}
+        assert json.loads(path.read_text())["entries"] == {}
 
     def test_drain_finished_only_drains_own_entry_and_finished_children(self, tmp_path: Path) -> None:
         path = tmp_path / "sample.json"
@@ -91,7 +91,7 @@ class TestPluginStateStore:
         store.update("task-1:agent-b", _setter(3))
         mark_finished("task-1:agent-a")
         assert store.drain("task-1", finished_only=True) == [_SampleState(count=1), _SampleState(count=2)]
-        assert json.loads(path.read_text()) == {"task-1:agent-b": {"count": 3, "label": ""}}
+        assert json.loads(path.read_text())["entries"] == {"task-1:agent-b": {"count": 3, "label": ""}}
 
     def test_drain_absent_key_returns_empty_and_creates_no_file(self, tmp_path: Path) -> None:
         path = tmp_path / "sample.json"
@@ -343,3 +343,44 @@ class TestConsumeAndClaim:
         assert store.claim("t", "armed") is True
         assert store.claim("t", "armed") is False
         assert store.claim("other", "armed") is True
+
+
+class TestSchemaVersionAndPruning:
+    def test_unversioned_file_is_migrated(self, tmp_path: Path) -> None:
+        path = tmp_path / "s.json"
+        path.write_text(json.dumps({"task-1": {"count": 4, "label": ""}}))
+        store = PluginStateStore("s.json", _SampleState, path)
+        assert store.get("task-1") == _SampleState(count=4)
+        store.update("task-2", _setter(1))
+        assert store.get("task-1") == _SampleState(count=4)
+
+    def test_newer_version_is_treated_as_empty(self, tmp_path: Path) -> None:
+        path = tmp_path / "s.json"
+        path.write_text(json.dumps({"version": 999, "entries": {"task-1": {"count": 4}}}))
+        store = PluginStateStore("s.json", _SampleState, path)
+        assert store.get("task-1") == _SampleState()
+        store.update("task-2", _setter(1))
+        assert store.get("task-2") == _SampleState(count=1)
+        assert json.loads(path.read_text())["version"] != 999
+
+    def test_stale_entries_are_pruned_on_write(self, tmp_path: Path) -> None:
+        path = tmp_path / "s.json"
+        store = PluginStateStore("s.json", _SampleState, path)
+        store.update("old", _setter(1))
+        store.update("recent", _setter(2))
+        stored = json.loads(path.read_text())
+        stored["touched"]["old"] -= STATE_TTL_SECONDS + 1
+        path.write_text(json.dumps(stored))
+        store.update("recent", _setter(3))
+        assert store.get("old") == _SampleState()
+        assert store.get("recent") == _SampleState(count=3)
+
+    def test_unexpired_entries_survive_a_write(self, tmp_path: Path) -> None:
+        path = tmp_path / "s.json"
+        store = PluginStateStore("s.json", _SampleState, path)
+        store.update("old", _setter(1))
+        stored = json.loads(path.read_text())
+        stored["touched"]["old"] -= STATE_TTL_SECONDS - 60
+        path.write_text(json.dumps(stored))
+        store.update("recent", _setter(2))
+        assert store.get("old") == _SampleState(count=1)
