@@ -14,7 +14,7 @@ This file is a copy from [fayers-ai/ci](https://github.com/fayers-ai/ci/blob/mai
 - Title: `type: subject`. Body: follow `.github/PULL_REQUEST_TEMPLATE.md`, with bullets that say what changed and why, not how. No restating the diff, no process notes, no filler.
 - List a PR that must merge first as a `Depends on <PR URL>` line. The `check-dependencies` check fails until that PR merges, and re-checks when it closes.
 
-## Copilot review
+## Review
 
 - The files under `.github/instructions/` are copies from fayers-ai/ci. Edit them there. A CI check fails when a copy differs.
-- Copilot approvals do not count toward `min-reviews` labels.
+- Run the local `pr-review` loop before a PR is ready, then add the `review:agent` label. Do not wait for a Copilot review.
