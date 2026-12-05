@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from cline_hooks.core.transcript import TranscriptReader, latest_entry_field
+from cline_hooks.frontends.claude_code.install import home_dir
 
 logger = logging.getLogger("hooks")
 
@@ -84,15 +85,41 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
             True for a teammate transcript, False if the file is unreadable or
             no message entry within the first lines names a team and agent.
         """
+        return self._team_name(transcript_path) is not None
+
+    def team_lead_session_id(self, transcript_path: str) -> str | None:
+        """Return the `leadSessionId` in the team config of the transcript's team.
+
+        Args:
+            transcript_path: Path to the teammate's transcript JSONL file.
+
+        Returns:
+            The lead's session id, or None if the transcript is not a teammate's
+            or the team config is unreadable or names no lead.
+        """
+        team_name = self._team_name(transcript_path)
+        if team_name is None:
+            return None
+        try:
+            config = json.loads((home_dir() / "teams" / team_name / "config.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        lead = config.get("leadSessionId") if isinstance(config, dict) else None
+        return lead if isinstance(lead, str) and lead else None
+
+    @staticmethod
+    def _team_name(transcript_path: str) -> str | None:
         try:
             with Path(transcript_path).open(encoding="utf-8") as handle:
                 for line in islice(handle, _TEAMMATE_PROBE_LINES):
                     entry = _parse_entry(line)
                     if entry is not None and entry.get("type") in {"user", "assistant"}:
-                        return bool(entry.get("teamName") and entry.get("agentName"))
+                        team_name = entry.get("teamName")
+                        named = team_name and entry.get("agentName") and isinstance(team_name, str)
+                        return team_name if named else None
         except OSError:
-            return False
-        return False
+            return None
+        return None
 
     def subagent_report(self, transcript_path: str, agent_id: str) -> str:
         """Return the last report a subagent wrote in its own transcript file.

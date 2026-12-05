@@ -62,6 +62,19 @@ class HookInput(BaseModel):
         return f"{self.taskId}:{self.agentId}" if self.agentId else self.taskId
 
     @cached_property
+    def liveKey(self) -> str | None:  # ruff: ignore[invalid-function-name]
+        """The key that tracks this agent's live or finished state under its lead session.
+
+        Returns:
+            `stateKey` for a subagent, `<lead session id>:<taskId>` for a teammate whose
+            lead is known, else None.
+        """
+        if self.agentId:
+            return self.stateKey
+        lead = get_protocol().transcript.team_lead_session_id(self.transcriptPath) if self.transcriptPath else None
+        return f"{lead}:{self.taskId}" if lead else None
+
+    @cached_property
     def isTeammate(self) -> bool:  # ruff: ignore[invalid-function-name]
         """True for a split-pane agent-team teammate, which runs as its own session with no agentId."""
         return (

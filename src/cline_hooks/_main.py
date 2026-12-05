@@ -232,8 +232,8 @@ def _parse_hook(payload: RawPayload) -> tuple[Protocol, HookInput]:
     proto.configure_logging()
     hook = proto.parse(payload)
     set_hook_context(hook.stateKey, hook.anchorId, hook.contextAnchors)
-    if hook.agentId:
-        touch_live(hook.stateKey)
+    if hook.liveKey:
+        touch_live(hook.liveKey)
     _invocation_filter.frontend = proto.frontend_spec.name if proto.frontend_spec else "-"
     _invocation_filter.agent = hook.agentId or hook.agentType or "main"
     return proto, hook

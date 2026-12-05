@@ -396,6 +396,27 @@ class TestHandleTaskStart:
         assert note in payload["hookSpecificOutput"]["additionalContext"]
 
 
+class TestHandleTeammateStart:
+    def test_teammate_is_live_under_its_lead_session(self, tmp_path: Path) -> None:
+        team_dir = tmp_path / "teams" / "session-lead01"
+        team_dir.mkdir(parents=True)
+        (team_dir / "config.json").write_text(json.dumps({"leadSessionId": "lead-1"}), encoding="utf-8")
+        transcript = tmp_path / "t.jsonl"
+        entry = {"type": "user", "teamName": "session-lead01", "agentName": "probe"}
+        transcript.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+        hook = HookInputSubagentStart(
+            taskId="mate-1", workspaceRoots=["/workspace"], hookName="SubagentStart", transcriptPath=str(transcript)
+        )
+        set_protocol(ClaudeCodeProtocol("SubagentStart"))
+        with (
+            patch("cline_hooks.frontends.claude_code.transcript.home_dir", return_value=tmp_path),
+            patch("builtins.print"),
+            pytest.raises(SystemExit),
+        ):
+            handle_subagent_start(hook)
+        assert live_keys("lead-1") == {"lead-1:mate-1"}
+
+
 class TestHandleSubagentStart:
     @staticmethod
     def _start(agent_id: str) -> None:
